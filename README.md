@@ -2,6 +2,8 @@
 
 Order food from any AI assistant, over MCP. Entry for India AI Open, Round 2 (AI Engineer, Build).
 
+**Live:** https://twiggy-genie-blond-nine.vercel.app
+
 Three pieces:
 
 1. **Twiggy Commerce API**: restaurants, menus, carts, orders and an order-status simulator, seeded from the dataset in `data/`.
@@ -10,12 +12,12 @@ Three pieces:
 
 ## Status
 
-Accounts, profiles and the commerce API work locally. The MCP server, Genie and the evals are next. Nothing is deployed yet.
+Accounts, profiles and the commerce API are live. The MCP server, Genie and the evals are next.
 
 | Requirement | Status |
 | --- | --- |
-| M1 Auth and profile | Works locally: sign-up, login, logout, profile page, API tokens |
-| M2 Commerce API | Works locally: search with filters and ETA, menus, cart, order lifecycle, closed-restaurant rule |
+| M1 Auth and profile | Live: sign-up, login, logout, profile page, API tokens |
+| M2 Commerce API | Live: search with filters and ETA, menus, cart, order lifecycle, closed-restaurant rule |
 | M3 MCP server | Not started |
 | M4 Genie agent | Not started |
 | M5 Guardrails in code | Enforced in the commerce API: allergens, diet, confirmation id, reconfirmation above the budget or Rs 2,000. Injected restaurant text is never returned. |
@@ -26,7 +28,7 @@ Accounts, profiles and the commerce API work locally. The MCP server, Genie and 
 
 ## Stack
 
-- Next.js 16 (App Router) and TypeScript, to be hosted on Vercel
+- Next.js 16 (App Router) and TypeScript, hosted on Vercel in the Singapore region
 - Postgres on Neon, with Drizzle for queries and migrations
 - Planned: MCP server with the official TypeScript SDK; Genie with the AI SDK and a free-tier model
 
@@ -45,7 +47,7 @@ npm run dev                  # http://localhost:3000
 | Command | What it does |
 | --- | --- |
 | `npm test` | 40 unit tests: the rules and the search logic, checked against the dataset |
-| `npm run check:api` | 52 end-to-end checks against a running server (pass a URL to check a deployment) |
+| `npm run check:api` | 52 end-to-end checks against a running server. Add `-- https://twiggy-genie-blond-nine.vercel.app` to check the live site. |
 | `npm run typecheck` | TypeScript |
 | `npm run lint` | ESLint |
 
@@ -58,7 +60,7 @@ Every API call needs a user. There are two ways to get a token:
 **For tests** (the contract endpoint): create a fresh user with a profile.
 
 ```bash
-curl -X POST http://localhost:3000/api/eval/token \
+curl -X POST https://twiggy-genie-blond-nine.vercel.app/api/eval/token \
   -H "content-type: application/json" \
   -d '{"diet": "veg", "allergens": ["peanut"], "city": "Bengaluru", "budget": 500}'
 # {"token": "twg_..."}
@@ -102,3 +104,4 @@ Errors look like `{"error": {"code": "ALLERGEN_CONFLICT", "message": "..."}}`.
 | 21 Dec | Claude Code | Drafting the rule functions (diet, allergens, delivery time, order status) and their unit tests; analysing the dataset to pick the travel-speed constant |
 | 21 Dec | Claude Code | Drafting auth (password hashing, tokens, sessions), the commerce services (search, cart, orders) and their REST routes; writing the end-to-end check script and running it; finding and fixing a build error caused by catching a Next.js internal signal |
 | 21 Dec | Claude Code | Drafting the sign-up, login and profile pages and testing them in a browser |
+| 21 Dec | Claude Code | Walking through the Vercel project setup (I entered the verification code and the environment variables myself) and running the check script against the live site |
