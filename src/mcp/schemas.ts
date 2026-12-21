@@ -58,6 +58,8 @@ export const SearchOutput = z.object({
     .describe("Dishes that matched the search but break this user's diet or allergens. They cannot be ordered."),
   blocked_count: z.number(),
   profile_applied: z.object({ diet: z.enum(DIETS), allergens: z.array(z.string()) }),
+  cuisines_available: z.array(z.string()).describe("The cuisines of the open restaurants in the user's city."),
+  note: z.string().optional().describe("Present when nothing can be offered: why, and what to do instead."),
 });
 
 export const MenuOutput = z.object({

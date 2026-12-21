@@ -153,3 +153,30 @@ describe("searchCatalogue", () => {
     expect(Object.keys(result.restaurants[0])).not.toContain("description");
   });
 });
+
+describe("empty results explain themselves", () => {
+  it("lists the cuisines a city really has", () => {
+    const result = search("Pune", "veg", [], {});
+    expect(result.cuisines_available).toEqual(["Chinese", "Desserts", "North Indian", "South Indian", "Street Food"]);
+    expect(result.note).toBeUndefined();
+  });
+
+  it("says when the cuisine is not in the city", () => {
+    const result = search("Pune", "veg", [], { cuisine: "Biryani" });
+    expect(result.restaurants).toEqual([]);
+    expect(result.note).toMatch(/No open restaurant in this city serves Biryani/);
+  });
+
+  it("says when every match is blocked for this user", () => {
+    const result = search("Chennai", "nonveg", ["shellfish"], { query: "prawn curry" });
+    expect(result.restaurants).toEqual([]);
+    expect(result.blocked_count).toBeGreaterThan(0);
+    expect(result.note).toMatch(/breaks this user's diet or allergens/);
+  });
+
+  it("says when nothing matches at all", () => {
+    const result = search("Pune", "veg", [], { query: "biryani" });
+    expect(result.restaurants).toEqual([]);
+    expect(result.note).toMatch(/Nothing in this city matches/);
+  });
+});

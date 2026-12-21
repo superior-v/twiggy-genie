@@ -107,7 +107,7 @@ export const SearchFilters = z.object({
     .trim()
     .max(40)
     .optional()
-    .describe("One of: South Indian, North Indian, Chinese, Biryani, Street Food, Seafood, Healthy, Desserts."),
+    .describe("One of: South Indian, North Indian, Chinese, Biryani, Street Food, Seafood, Healthy, Desserts. Not every city has every cuisine; results list cuisines_available."),
   veg_only: z.boolean().optional().describe("Only vegetarian dishes. The user's saved diet is applied automatically; use this for extra narrowing."),
   max_price: z.number().positive().optional().describe("Highest price of one dish, in rupees."),
   min_rating: z.number().min(0).max(5).optional().describe("Lowest restaurant rating, 0 to 5."),
@@ -190,6 +190,11 @@ function findHits(input: SearchInput, words: string[], needAllWords: boolean): H
   return hits;
 }
 
+/** The cuisines of the restaurants that are open, sorted. Tells an assistant what it can offer here. */
+export function cuisinesAvailable(cityRestaurants: Restaurant[]): string[] {
+  return [...new Set(cityRestaurants.filter((r) => r.isOpen).map((r) => r.cuisine))].sort();
+}
+
 /**
  * Search one city's restaurants. Pure: no database, so it is unit-tested directly.
  * Dishes that break the user's diet or allergens never appear in the results;
@@ -206,6 +211,19 @@ export function searchCatalogue(input: SearchInput) {
     .filter((hit) => hit.allowed.length > 0)
     .sort((a, b) => b.restaurant.rating - a.restaurant.rating || a.travel - b.travel);
   const blocked = hits.flatMap((hit) => hit.blocked.map((b) => ({ ...b, restaurant: hit.restaurant })));
+
+  // An empty result should say why, so an assistant tells the user instead of searching again and again.
+  const cuisines = cuisinesAvailable(input.restaurants);
+  const wanted = input.filters.cuisine?.toLowerCase();
+  const cuisineMissing = wanted !== undefined && !cuisines.some((cuisine) => cuisine.toLowerCase().includes(wanted));
+  const note =
+    withFood.length > 0
+      ? undefined
+      : cuisineMissing
+        ? `No open restaurant in this city serves ${input.filters.cuisine}. See cuisines_available.`
+        : blocked.length > 0
+          ? "Every match breaks this user's diet or allergens (see blocked_for_you). Offer something else from cuisines_available."
+          : "Nothing in this city matches. Searching again with similar words will not help: loosen a filter, or offer something from cuisines_available.";
 
   return {
     restaurants: withFood.slice(0, input.filters.limit ?? DEFAULT_RESTAURANT_LIMIT).map((hit) => ({
@@ -228,7 +246,15 @@ export function searchCatalogue(input: SearchInput) {
     })),
     blocked_count: blocked.length,
     profile_applied: { diet: input.profile.diet, allergens: input.profile.allergens },
+    cuisines_available: cuisines,
+    ...(note ? { note } : {}),
   };
+}
+
+/** The cuisines a user can order from: those of the open restaurants in their city. */
+export async function cuisinesInCity(city: string): Promise<string[]> {
+  const catalogue = await getCatalogue();
+  return cuisinesAvailable([...catalogue.restaurants.values()].filter((r) => r.city === city));
 }
 
 type Customer = EaterProfile & LatLng & { city: string };
