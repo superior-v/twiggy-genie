@@ -93,17 +93,29 @@ function restaurantOut(restaurant: Restaurant, customer: LatLng) {
 
 // ---------- search ----------
 
+// The descriptions are part of the MCP tool schema: an AI assistant reads them
+// to decide which filters to send.
 export const SearchFilters = z.object({
-  query: z.string().trim().max(100).optional(), // words from a dish, restaurant or cuisine name
-  cuisine: z.string().trim().max(40).optional(),
-  veg_only: z.boolean().optional(),
-  max_price: z.number().positive().optional(), // rupees, per dish
-  min_rating: z.number().min(0).max(5).optional(), // restaurant rating
-  max_eta_minutes: z.number().positive().optional(),
-  min_spice_level: z.number().int().min(0).max(5).optional(),
-  max_spice_level: z.number().int().min(0).max(5).optional(),
-  include_closed: z.boolean().optional(),
-  limit: z.number().int().min(1).max(20).optional(), // restaurants to return
+  query: z
+    .string()
+    .trim()
+    .max(100)
+    .optional()
+    .describe("Words from a dish or restaurant name, for example 'chicken biryani' or 'dosa'. Leave out for a general search."),
+  cuisine: z
+    .string()
+    .trim()
+    .max(40)
+    .optional()
+    .describe("One of: South Indian, North Indian, Chinese, Biryani, Street Food, Seafood, Healthy, Desserts."),
+  veg_only: z.boolean().optional().describe("Only vegetarian dishes. The user's saved diet is applied automatically; use this for extra narrowing."),
+  max_price: z.number().positive().optional().describe("Highest price of one dish, in rupees."),
+  min_rating: z.number().min(0).max(5).optional().describe("Lowest restaurant rating, 0 to 5."),
+  max_eta_minutes: z.number().positive().optional().describe("Longest acceptable delivery time in minutes (prep plus travel)."),
+  min_spice_level: z.number().int().min(0).max(5).optional().describe("Spice level from 0 (none) to 5 (very hot). Use 4 for 'spicy'."),
+  max_spice_level: z.number().int().min(0).max(5).optional().describe("Use 1 or 2 for 'mild' or 'less spicy'."),
+  include_closed: z.boolean().optional().describe("Also list restaurants that are closed. They cannot take orders."),
+  limit: z.number().int().min(1).max(20).optional().describe("How many restaurants to return. Default 5."),
 });
 export type SearchFilters = z.infer<typeof SearchFilters>;
 

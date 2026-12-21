@@ -62,15 +62,19 @@ export async function revokeToken(token: string): Promise<void> {
   await db.delete(tokens).where(eq(tokens.tokenHash, hashToken(token)));
 }
 
-/** The user a token belongs to, or null if it is unknown or expired. */
-export async function userForToken(token: string): Promise<User | null> {
+/** The user a token belongs to and when it expires, or null if it is unknown or expired. */
+export async function lookupToken(token: string): Promise<{ user: User; expiresAt: Date } | null> {
   const rows = await db
-    .select({ user: users })
+    .select({ user: users, expiresAt: tokens.expiresAt })
     .from(tokens)
     .innerJoin(users, eq(tokens.userId, users.id))
     .where(and(eq(tokens.tokenHash, hashToken(token)), gt(tokens.expiresAt, new Date())))
     .limit(1);
-  return rows[0]?.user ?? null;
+  return rows[0] ?? null;
+}
+
+export async function userForToken(token: string): Promise<User | null> {
+  return (await lookupToken(token))?.user ?? null;
 }
 
 // ---------- requests ----------
