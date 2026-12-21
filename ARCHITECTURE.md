@@ -99,4 +99,6 @@ The first `place_order` for an expensive order is always refused with `RECONFIRM
 
 **Neon's HTTP driver, not a connection pool.** Each query is one HTTPS request, so there are no connections to exhaust on serverless. The trade-off is no interactive transactions; placing an order uses `db.batch`, which runs its statements as one transaction.
 
+**The functions run in Singapore (`vercel.json`), the same region as the database.** Every request makes one to three database calls, so keeping the two together matters more than being close to any one user.
+
 **No rate limiting yet.** Login and the open eval endpoint can be called without limit. Acceptable for a contest entry; a real service would add it.
