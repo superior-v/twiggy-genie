@@ -23,7 +23,7 @@ export default function LoginPage() {
       // Next.js keeps the previous page mounted (hidden) after navigating, so
       // wipe the password from this form before leaving it.
       setPassword("");
-      router.push("/profile");
+      router.push("/genie");
     } else {
       setError(result.message);
     }

@@ -26,15 +26,15 @@ export default function Home() {
           Tell an assistant what you feel like eating. Twiggy keeps it safe.
         </h1>
         <p className="max-w-2xl text-lg text-stone-600">
-          Twiggy delivers in six cities and opens its menu, cart and orders to AI assistants over MCP. Your diet,
-          allergens and budget live in your profile and are enforced on every order.
+          Twiggy delivers in six cities. Order by chatting with Genie, our own assistant, or connect any AI assistant
+          over MCP. Your diet, allergens and budget live in your profile and are enforced on every order.
         </p>
         <div className="flex gap-3">
-          <Link href="/signup" className="btn btn-primary">
-            Create an account
+          <Link href="/genie" className="btn btn-primary">
+            Order with Genie
           </Link>
-          <Link href="/login" className="btn btn-quiet">
-            Log in
+          <Link href="/signup" className="btn btn-quiet">
+            Create an account
           </Link>
         </div>
       </section>

@@ -32,9 +32,14 @@ export function SiteHeader() {
         </Link>
         <nav className="flex items-center gap-2 text-sm">
           {name ? (
-            <Link href="/profile" className="btn btn-quiet">
-              {name}
-            </Link>
+            <>
+              <Link href="/genie" className="btn btn-primary">
+                Ask Genie
+              </Link>
+              <Link href="/profile" className="btn btn-quiet">
+                {name}
+              </Link>
+            </>
           ) : (
             <>
               <Link href="/login" className="btn btn-quiet">
