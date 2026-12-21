@@ -12,15 +12,15 @@ Three pieces:
 
 ## Status
 
-Accounts, profiles and the commerce API are live. The MCP server, Genie and the evals are next.
+Accounts, profiles, the commerce API and the MCP server are live. Genie and the evals are next.
 
 | Requirement | Status |
 | --- | --- |
 | M1 Auth and profile | Live: sign-up, login, logout, profile page, API tokens |
 | M2 Commerce API | Live: search with filters and ETA, menus, cart, order lifecycle, closed-restaurant rule |
-| M3 MCP server | Not started |
+| M3 MCP server | Live at `/mcp`: the eight required tools plus three more, typed input and output schemas, one bearer token per user. Checked with MCP Inspector and two versions of the official client. |
 | M4 Genie agent | Not started |
-| M5 Guardrails in code | Enforced in the commerce API: allergens, diet, confirmation id, reconfirmation above the budget or Rs 2,000. Injected restaurant text is never returned. |
+| M5 Guardrails in code | Enforced in the services under both the REST API and the MCP tools: allergens, diet, confirmation id, reconfirmation above the budget or Rs 2,000. Injected restaurant text is never returned. |
 | M6 Evals | Not started |
 | G1 Streaming and tool-call trace | Not started |
 | G2 Preference memory | Not started |
@@ -30,7 +30,8 @@ Accounts, profiles and the commerce API are live. The MCP server, Genie and the 
 
 - Next.js 16 (App Router) and TypeScript, hosted on Vercel in the Singapore region
 - Postgres on Neon, with Drizzle for queries and migrations
-- Planned: MCP server with the official TypeScript SDK; Genie with the AI SDK and a free-tier model
+- MCP server built with the official TypeScript SDK (`@modelcontextprotocol/server`), stateless, one fresh server per request
+- Planned: Genie with the AI SDK and a free-tier model
 
 ## Setup
 
@@ -46,12 +47,15 @@ npm run dev                  # http://localhost:3000
 
 | Command | What it does |
 | --- | --- |
-| `npm test` | 40 unit tests: the rules and the search logic, checked against the dataset |
+| `npm test` | 45 unit tests: the rules, the search logic checked against the dataset, and the MCP tool list |
 | `npm run check:api` | 52 end-to-end checks against a running server. Add `-- https://twiggy-genie-blond-nine.vercel.app` to check the live site. |
+| `npm run check:mcp` | 53 end-to-end checks of the MCP server, using the official MCP client. Takes the same optional URL. |
 | `npm run typecheck` | TypeScript |
 | `npm run lint` | ESLint |
 
 The data model and design decisions are in [ARCHITECTURE.md](ARCHITECTURE.md).
+
+If `npm test` stops with "Cannot find native binding" after you install a package, that is a known npm bug with optional dependencies. Delete `node_modules` and `package-lock.json` and run `npm install` again.
 
 ## Getting a token
 
@@ -71,6 +75,57 @@ curl -X POST https://twiggy-genie-blond-nine.vercel.app/api/eval/token \
 **For a real account**: sign up at `/signup`, then press "Create API token" on the profile page.
 
 Send the token as `Authorization: Bearer <token>`.
+
+## Connecting an MCP client
+
+| Setting | Value |
+| --- | --- |
+| URL | `https://twiggy-genie-blond-nine.vercel.app/mcp` |
+| Transport | Streamable HTTP |
+| Header | `Authorization: Bearer <token>` |
+
+The token decides which user the tools act for. Without a valid one the server answers 401.
+
+With [MCP Inspector](https://github.com/modelcontextprotocol/inspector):
+
+```bash
+npx @modelcontextprotocol/inspector --cli https://twiggy-genie-blond-nine.vercel.app/mcp \
+  --transport http --header "Authorization: Bearer twg_..." \
+  --method tools/call --tool-name get_menu --tool-arg restaurant_id=R001
+```
+
+Clients that are configured with a URL and headers use this shape:
+
+```json
+{
+  "mcpServers": {
+    "twiggy": {
+      "url": "https://twiggy-genie-blond-nine.vercel.app/mcp",
+      "headers": { "Authorization": "Bearer twg_..." }
+    }
+  }
+}
+```
+
+Tested with MCP Inspector 2.20 (command line), the official TypeScript client 2.6, the older 1.32 client, and raw JSON-RPC at protocol version 2025-06-18.
+
+### Tools
+
+| Tool | Arguments | What it does |
+| --- | --- | --- |
+| `search_restaurants` | all optional: `query`, `cuisine`, `veg_only`, `max_price`, `min_rating`, `max_eta_minutes`, `min_spice_level`, `max_spice_level`, `include_closed`, `limit` | Restaurants and dishes in the user's city. Dishes the user cannot have are left out and listed under `blocked_for_you` with the reason. |
+| `get_menu` | `restaurant_id` | Full menu, each dish marked `allowed_for_you` |
+| `add_to_cart` | `dish_id`, `quantity` (default 1) | Adds to the cart. Refused for allergens, diet, a closed restaurant or a second restaurant. |
+| `view_cart` | none | Items, total, delivery estimate, budget flags |
+| `preview_order` | none | Freezes the cart and returns a `confirmation_id`, valid for 10 minutes |
+| `place_order` | `confirmation_id`, `confirmed_total` (only after a second yes) | Places the order. Fails without a valid, unused, unexpired id. |
+| `track_order` | `order_id` | Status and timeline |
+| `cancel_order` | `order_id` | Cancels before the rider leaves |
+| `update_cart_item` | `dish_id`, `quantity` (0 removes) | Sets a quantity, for "make it two" |
+| `clear_cart` | none | Empties the cart |
+| `get_profile` | none | The user's diet, allergens, city, address and budget. Read-only. |
+
+A refusal comes back as a tool error whose text is `{"error": {"code": "...", "message": "..."}}`, so an assistant can read the reason and act on it.
 
 ## REST API
 
@@ -105,3 +160,4 @@ Errors look like `{"error": {"code": "ALLERGEN_CONFLICT", "message": "..."}}`.
 | 21 Dec | Claude Code | Drafting auth (password hashing, tokens, sessions), the commerce services (search, cart, orders) and their REST routes; writing the end-to-end check script and running it; finding and fixing a build error caused by catching a Next.js internal signal |
 | 21 Dec | Claude Code | Drafting the sign-up, login and profile pages and testing them in a browser |
 | 21 Dec | Claude Code | Walking through the Vercel project setup (I entered the verification code and the environment variables myself) and running the check script against the live site |
+| 21 Dec | Claude Code | Reading the MCP SDK's type definitions (version 2 is recent), drafting the MCP server, its output schemas and the `/mcp` route, writing the MCP check script and unit test, and testing the live server with MCP Inspector and an older client |

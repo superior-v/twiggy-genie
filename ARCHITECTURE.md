@@ -1,17 +1,18 @@
 # Architecture
 
-This file grows with the project. So far it covers the data model, the commerce API and auth.
+This file grows with the project. So far it covers the data model, auth, the commerce API and the MCP server.
 
 ## How a request flows
 
 ```
- Browser pages          REST clients            MCP clients (planned)
+ Browser pages          REST clients            MCP clients
  (session cookie)       (Bearer token)          (Bearer token)
         │                     │                        │
         └──────────┬──────────┘                        │
                    ▼                                   ▼
-        src/app/api/**/route.ts                 /mcp tools (planned)
-        thin: read input, call a service        thin: same services
+        src/app/api/**/route.ts                 src/app/mcp/route.ts
+        thin: read input, call a service        src/mcp/server.ts: 11 tools,
+                                                thin: same services
                    │                                   │
                    └───────────────┬───────────────────┘
                                    ▼
@@ -63,6 +64,23 @@ One mechanism serves the website, the REST API and the MCP server: a random toke
 - `requireUser(request)` in `src/lib/auth.ts` is the first line of every protected route.
 - `POST /api/eval/token` is open on purpose: the contest's tests call it without credentials. Users it creates are marked `is_eval`.
 
+## The MCP server
+
+`POST /mcp` speaks MCP over Streamable HTTP. It is built with the official TypeScript SDK.
+
+```
+request ──▶ bearer gate ──▶ build a server for this user ──▶ run the tool ──▶ reply
+            (route.ts)      (buildTwiggyServer in server.ts)  (a service function)
+            401 if the token is missing, unknown or expired
+```
+
+- **Per-user auth.** The route looks the token up before anything else. The user it finds is handed to `buildTwiggyServer(user)`, and every tool closes over that user. No tool takes a user id, so a caller cannot act for anyone else.
+- **Stateless.** A fresh server object is built for each request and thrown away after it. There are no sessions to store, which is what a serverless host needs, and two users can never share state.
+- **Tools are thin.** Each of the 11 tools is a few lines: validate the input, call the same service function the REST route calls, and shape the result. The guardrails live in the services, so they cannot differ between REST and MCP.
+- **Typed both ways.** Input schemas are zod objects in `server.ts`. Output schemas are in `schemas.ts`, and every result is parsed through its schema before it is sent, so a field that is not in the schema (a restaurant description, a password hash) cannot leave the server by accident.
+- **Refusals are tool errors, not crashes.** When a service refuses (`ALLERGEN_CONFLICT`, `CONFIRMATION_INVALID`, ...) the tool returns `isError: true` with the code and a message written for an assistant to act on.
+- **Old and new clients.** The SDK serves the 2026 protocol revision and also answers 2025-era clients statelessly. `npm run check:mcp` covers both.
+
 ## The ordering flow and its guardrails
 
 | Step | What is enforced, in code |
@@ -100,5 +118,9 @@ The first `place_order` for an expensive order is always refused with `RECONFIRM
 **Neon's HTTP driver, not a connection pool.** Each query is one HTTPS request, so there are no connections to exhaust on serverless. The trade-off is no interactive transactions; placing an order uses `db.batch`, which runs its statements as one transaction.
 
 **The functions run in Singapore (`vercel.json`), the same region as the database.** Every request makes one to three database calls, so keeping the two together matters more than being close to any one user.
+
+**Three tools beyond the required eight.** `update_cart_item` and `clear_cart` exist because "make it two" and "swap the paneer" need a way to set a quantity or remove a dish, and `add_to_cart` only adds. `get_profile` lets an assistant read the diet, allergens and budget so it can explain a refusal. None of them can change the profile or the address.
+
+**The second confirmation is an argument, `confirmed_total`.** The server cannot see the conversation, so it cannot know whether the user really said yes. What it can do is refuse the first `place_order` for an expensive order and require the exact total to be sent back. A wrong total is refused again. This makes skipping the question a deliberate act by the assistant, never an accident.
 
 **No rate limiting yet.** Login and the open eval endpoint can be called without limit. Acceptable for a contest entry; a real service would add it.
