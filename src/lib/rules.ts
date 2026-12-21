@@ -1,8 +1,9 @@
 // The rules of Twiggy as plain functions.
 //
-// Nothing here touches the database, the network or a model. Each function
-// takes values and returns a value, so the rules can be unit-tested and are
-// the same for the REST API, the MCP server and Genie.
+// Nothing here touches the database, the network or a model, and nothing is
+// imported at runtime. Each function takes values and returns a value, so the
+// rules can be unit-tested, run in the browser too, and are the same for the
+// REST API, the MCP server and Genie.
 
 import type { DIETS, VEG_TYPES } from "../db/schema";
 
@@ -25,6 +26,22 @@ export function dietAllows(diet: Diet, dish: DietFacts): boolean {
     case "jain":
       return dish.vegType === "veg" && dish.jainFriendly;
   }
+}
+
+// Words people use for each diet, with spaces, hyphens and case removed.
+const DIET_WORDS: Record<string, Diet> = {
+  veg: "veg",
+  vegetarian: "veg",
+  jain: "jain",
+  eggetarian: "eggetarian",
+  eggitarian: "eggetarian",
+  nonveg: "nonveg",
+  nonvegetarian: "nonveg",
+};
+
+/** Read a diet from user input such as "Non-Veg" or "vegetarian". Null if we do not recognise it. */
+export function parseDiet(input: string): Diet | null {
+  return DIET_WORDS[input.toLowerCase().replace(/[^a-z]/g, "")] ?? null;
 }
 
 // ---------- allergens ----------
@@ -193,19 +210,38 @@ export type OrderTiming = {
   cancelledAt: Date | null;
 };
 
+/** When each stage begins, in real seconds after the order was placed. */
+function stageStarts(order: OrderTiming) {
+  const accepted = SIMULATOR.placedSeconds;
+  const preparing = accepted + SIMULATOR.acceptedSeconds;
+  const outForDelivery = preparing + order.prepMinutes * SIMULATOR.secondsPerMinute;
+  const delivered = outForDelivery + order.travelMinutes * SIMULATOR.secondsPerMinute;
+  return { accepted, preparing, outForDelivery, delivered };
+}
+
 /** The status of an order at a given moment. Status is never stored; it is derived here. */
 export function orderStatusAt(order: OrderTiming, now: Date): OrderStatus {
   if (order.cancelledAt) return "CANCELLED";
   const seconds = (now.getTime() - order.placedAt.getTime()) / 1000;
-  const acceptedAt = SIMULATOR.placedSeconds;
-  const preparingAt = acceptedAt + SIMULATOR.acceptedSeconds;
-  const outAt = preparingAt + order.prepMinutes * SIMULATOR.secondsPerMinute;
-  const deliveredAt = outAt + order.travelMinutes * SIMULATOR.secondsPerMinute;
-  if (seconds < acceptedAt) return "PLACED";
-  if (seconds < preparingAt) return "ACCEPTED";
-  if (seconds < outAt) return "PREPARING";
-  if (seconds < deliveredAt) return "OUT_FOR_DELIVERY";
+  const starts = stageStarts(order);
+  if (seconds < starts.accepted) return "PLACED";
+  if (seconds < starts.preparing) return "ACCEPTED";
+  if (seconds < starts.outForDelivery) return "PREPARING";
+  if (seconds < starts.delivered) return "OUT_FOR_DELIVERY";
   return "DELIVERED";
+}
+
+/** The clock time at which each stage begins, for showing an order's progress. */
+export function orderTimeline(order: OrderTiming): { status: OrderStatus; at: Date }[] {
+  const starts = stageStarts(order);
+  const at = (seconds: number) => new Date(order.placedAt.getTime() + seconds * 1000);
+  return [
+    { status: "PLACED", at: at(0) },
+    { status: "ACCEPTED", at: at(starts.accepted) },
+    { status: "PREPARING", at: at(starts.preparing) },
+    { status: "OUT_FOR_DELIVERY", at: at(starts.outForDelivery) },
+    { status: "DELIVERED", at: at(starts.delivered) },
+  ];
 }
 
 /** An order can be cancelled until the rider has left with it. */

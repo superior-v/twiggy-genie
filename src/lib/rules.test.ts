@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import { CITY_CENTRES, findCity } from "./cities";
+import { cartFingerprint } from "./confirmation";
 import {
   allergenConflicts,
   canCancel,
@@ -14,6 +15,7 @@ import {
   normalizeAllergens,
   orderPrepMinutes,
   orderStatusAt,
+  parseDiet,
   spendFlags,
   travelMinutes,
   type VegType,
@@ -57,6 +59,14 @@ describe("dietAllows", () => {
     expect(dietAllows("jain", jainVeg)).toBe(true);
     expect(dietAllows("jain", veg)).toBe(false);
     expect(dietAllows("jain", egg)).toBe(false);
+  });
+
+  it("reads diets the way people type them", () => {
+    expect(parseDiet("Non-Veg")).toBe("nonveg");
+    expect(parseDiet("vegetarian")).toBe("veg");
+    expect(parseDiet(" JAIN ")).toBe("jain");
+    expect(parseDiet("eggetarian")).toBe("eggetarian");
+    expect(parseDiet("keto")).toBeNull();
   });
 
   it("matches the dataset counts", () => {
@@ -171,6 +181,27 @@ describe("money", () => {
     expect(spendFlags(501, 500)).toEqual({ overBudget: true, highValue: false });
     expect(spendFlags(2000, 5000)).toEqual({ overBudget: false, highValue: false });
     expect(spendFlags(2001, 5000)).toEqual({ overBudget: false, highValue: true });
+  });
+});
+
+describe("cartFingerprint", () => {
+  const profile = { diet: "veg", allergens: ["peanut", "dairy"], address: "Pune city centre" } as const;
+  const me = { ...profile, allergens: [...profile.allergens] };
+  const lines = [
+    { dishId: "D0002", quantity: 1 },
+    { dishId: "D0001", quantity: 2 },
+  ];
+
+  it("is the same for the same cart, whatever the order of lines or allergens", () => {
+    const reversed = [...lines].reverse();
+    expect(cartFingerprint(reversed, { ...me, allergens: ["dairy", "peanut"] })).toBe(cartFingerprint(lines, me));
+  });
+  it("changes when a quantity, an item or the profile changes", () => {
+    const base = cartFingerprint(lines, me);
+    expect(cartFingerprint([{ dishId: "D0002", quantity: 1 }, { dishId: "D0001", quantity: 3 }], me)).not.toBe(base);
+    expect(cartFingerprint([{ dishId: "D0001", quantity: 2 }], me)).not.toBe(base);
+    expect(cartFingerprint(lines, { ...me, allergens: ["peanut"] })).not.toBe(base);
+    expect(cartFingerprint(lines, { ...me, address: "221B Baker Street" })).not.toBe(base);
   });
 });
 
