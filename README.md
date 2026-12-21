@@ -10,7 +10,7 @@ Three pieces:
 
 ## Status
 
-Day 1 (21 Dec): project created, database tables defined, dataset loaded into Postgres. Nothing is deployed yet.
+Day 1 (21 Dec): project created, database tables defined, dataset loaded into Postgres, rule functions written and unit-tested. Nothing is deployed yet.
 
 | Requirement | Status |
 | --- | --- |
@@ -18,7 +18,7 @@ Day 1 (21 Dec): project created, database tables defined, dataset loaded into Po
 | M2 Commerce API | Not started |
 | M3 MCP server | Not started |
 | M4 Genie agent | Not started |
-| M5 Guardrails in code | Not started |
+| M5 Guardrails in code | Rules written and unit-tested in `src/lib/rules.ts`; not yet wired into the API |
 | M6 Evals | Not started |
 | G1 Streaming and tool-call trace | Not started |
 | G2 Preference memory | Not started |
@@ -43,7 +43,7 @@ npm run db:seed              # load 120 restaurants and 3,000 dishes
 npm run dev
 ```
 
-Other commands: `npm run typecheck`, `npm run lint`.
+Other commands: `npm test` (unit tests), `npm run typecheck`, `npm run lint`.
 
 The data model and design decisions are in [ARCHITECTURE.md](ARCHITECTURE.md).
 
@@ -53,3 +53,4 @@ The data model and design decisions are in [ARCHITECTURE.md](ARCHITECTURE.md).
 | --- | --- | --- |
 | 21 Dec | Claude Code | Reading the brief, summarising the dataset fields and sample intents, comparing free hosting options, running `create-next-app`, drafting this README |
 | 21 Dec | Claude Code | Drafting the database schema, seed script and ARCHITECTURE.md |
+| 21 Dec | Claude Code | Drafting the rule functions (diet, allergens, delivery time, order status) and their unit tests; analysing the dataset to pick the travel-speed constant |
