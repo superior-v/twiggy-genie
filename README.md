@@ -10,7 +10,7 @@ Three pieces:
 
 ## Status
 
-Day 1 (21 Dec): project created, dataset loaded. Nothing is deployed yet.
+Day 1 (21 Dec): project created, database tables defined, dataset loaded into Postgres. Nothing is deployed yet.
 
 | Requirement | Status |
 | --- | --- |
@@ -33,10 +33,23 @@ Day 1 (21 Dec): project created, dataset loaded. Nothing is deployed yet.
 
 ## Setup
 
-To be written once the first feature runs.
+Needs Node 22 and a Postgres database (a free Neon project works).
+
+```bash
+npm install
+cp .env.example .env.local   # then fill in DATABASE_URL and GEMINI_API_KEY
+npm run db:migrate           # create the tables
+npm run db:seed              # load 120 restaurants and 3,000 dishes
+npm run dev
+```
+
+Other commands: `npm run typecheck`, `npm run lint`.
+
+The data model and design decisions are in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## AI usage log
 
 | Date | Tool | Used for |
 | --- | --- | --- |
 | 21 Dec | Claude Code | Reading the brief, summarising the dataset fields and sample intents, comparing free hosting options, running `create-next-app`, drafting this README |
+| 21 Dec | Claude Code | Drafting the database schema, seed script and ARCHITECTURE.md |
