@@ -13,11 +13,16 @@
     "db:migrate": "drizzle-kit migrate",
     "db:seed": "tsx --env-file=.env.local scripts/seed.ts",
     "check:api": "tsx scripts/api-check.ts",
-    "check:mcp": "tsx scripts/mcp-check.ts"
+    "check:mcp": "tsx scripts/mcp-check.ts",
+    "genie": "tsx scripts/genie-chat.ts"
   },
   "dependencies": {
+    "@ai-sdk/google": "^4.0.147",
+    "@ai-sdk/react": "^4.0.212",
+    "@modelcontextprotocol/client": "^2.6.0",
     "@modelcontextprotocol/server": "^2.6.0",
     "@neondatabase/serverless": "^1.2.2",
+    "ai": "^7.1.16",
     "drizzle-orm": "^0.45.4",
     "next": "16.5.3",
     "react": "19.3.1",
@@ -25,7 +30,6 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@modelcontextprotocol/client": "^2.6.0",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^22.20.8",
     "@types/react": "^19",
