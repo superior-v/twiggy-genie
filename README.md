@@ -12,26 +12,26 @@ Three pieces:
 
 ## Status
 
-Accounts, profiles, the commerce API and the MCP server are live. Genie and the evals are next.
+Accounts, profiles, the commerce API, the MCP server and Genie are live. The evals are next.
 
 | Requirement | Status |
 | --- | --- |
 | M1 Auth and profile | Live: sign-up, login, logout, profile page, API tokens |
 | M2 Commerce API | Live: search with filters and ETA, menus, cart, order lifecycle, closed-restaurant rule |
 | M3 MCP server | Live at `/mcp`: the eight required tools plus three more, typed input and output schemas, one bearer token per user. Checked with MCP Inspector and two versions of the official client. |
-| M4 Genie agent | Not started |
-| M5 Guardrails in code | Enforced in the services under both the REST API and the MCP tools: allergens, diet, confirmation id, reconfirmation above the budget or Rs 2,000. Injected restaurant text is never returned. |
+| M4 Genie agent | Live at `/genie`: multi-turn chat over the same MCP tools ("make it two", "swap the paneer for something less spicy"), one clarifying question when a request is too vague, and it always shows the order summary and waits for a yes. Checked by hand with 14 scripted conversations and in a browser; the measured eval is M6. |
+| M5 Guardrails in code | Enforced in the services under both the REST API and the MCP tools: allergens, diet, confirmation id, reconfirmation above the budget or Rs 2,000. Injected restaurant text is never returned. Genie adds a check in code that an order is placed only after the customer saw the summary and said yes. |
 | M6 Evals | Not started |
-| G1 Streaming and tool-call trace | Not started |
+| G1 Streaming and tool-call trace | Live: replies stream, and each tool call shows as a readable line that opens to its exact input and output |
 | G2 Preference memory | Not started |
-| G3 Live order tracking | Not started |
+| G3 Live order tracking | Partly: the order card in the chat follows the order by asking the server every 3 seconds. Pushing updates (SSE) is not built. |
 
 ## Stack
 
 - Next.js 16 (App Router) and TypeScript, hosted on Vercel in the Singapore region
 - Postgres on Neon, with Drizzle for queries and migrations
 - MCP server built with the official TypeScript SDK (`@modelcontextprotocol/server`), stateless, one fresh server per request
-- Planned: Genie with the AI SDK and a free-tier model
+- Genie: the AI SDK (`ai` 7) with Gemini free-tier models, connected to the MCP server through the official MCP client
 
 ## Setup
 
@@ -47,15 +47,36 @@ npm run dev                  # http://localhost:3000
 
 | Command | What it does |
 | --- | --- |
-| `npm test` | 45 unit tests: the rules, the search logic checked against the dataset, and the MCP tool list |
+| `npm test` | 74 unit tests: the rules, the search logic checked against the dataset, the MCP tool list, and Genie's confirmation check |
 | `npm run check:api` | 52 end-to-end checks against a running server. Add `-- https://twiggy-genie-blond-nine.vercel.app` to check the live site. |
 | `npm run check:mcp` | 53 end-to-end checks of the MCP server, using the official MCP client. Takes the same optional URL. |
+| `npm run genie -- "message" "next message"` | Talk to Genie from the terminal as a fresh test user. Needs a running server and `GEMINI_API_KEY`. |
 | `npm run typecheck` | TypeScript |
 | `npm run lint` | ESLint |
 
 The data model and design decisions are in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 If `npm test` stops with "Cannot find native binding" after you install a package, that is a known npm bug with optional dependencies. Delete `node_modules` and `package-lock.json` and run `npm install` again.
+
+## Genie
+
+Genie is the chat at `/genie` (log in first). Tell it what you want in English or Hinglish; it searches, fills the cart, shows an order summary and waits for your yes.
+
+- **Same tools as outside assistants.** Genie is an MCP client of the Twiggy MCP server, over an in-memory connection. It has no private way to reach the cart or orders.
+- **Asks before it orders, in code.** `place_order` goes through a check (`src/genie/confirmation.ts`) that refuses unless the order summary was already on screen and your latest message is a clear yes. An order above your budget or above Rs 2,000 needs a second yes.
+- **Shows its work.** Every tool call appears as a readable line ("Searched up to ₹300, within 30 min: 5 restaurants"). Click it to see exactly what was sent and what came back.
+- **Model:** Gemini on the free tier, through the AI SDK. Free models are often busy, so each request goes down a list of five models and skips any that fails or does not start answering within 8 seconds. Set `GENIE_MODELS` to change the list.
+- **If a reply fails half way**, "Try again" continues the turn from the tool calls that had finished. It does not repeat them.
+
+Talk to it from the terminal, with a fresh test user each run:
+
+```bash
+npm run genie -- "chicken biryani for two" "yes"
+npm run genie -- --profile '{"diet":"veg","allergens":["peanut"],"city":"Pune","budget":400}' "kuch meetha khana hai"
+npm run genie -- --base https://twiggy-genie-blond-nine.vercel.app "something nice"
+```
+
+Known limits: when every model on the list is busy, Genie says so and you have to try again. The chat history is kept in your browser, not on the server. The order card follows an order by asking the server every 3 seconds; nothing is pushed.
 
 ## Getting a token
 
@@ -161,3 +182,4 @@ Errors look like `{"error": {"code": "ALLERGEN_CONFLICT", "message": "..."}}`.
 | 21 Dec | Claude Code | Drafting the sign-up, login and profile pages and testing them in a browser |
 | 21 Dec | Claude Code | Walking through the Vercel project setup (I entered the verification code and the environment variables myself) and running the check script against the live site |
 | 21 Dec | Claude Code | Reading the MCP SDK's type definitions (version 2 is recent), drafting the MCP server, its output schemas and the `/mcp` route, writing the MCP check script and unit test, and testing the live server with MCP Inspector and an older client |
+| 21 Dec | Claude Code | Reading the AI SDK 7 docs bundled with the package, drafting Genie (model fallback chain, confirmation check, MCP tool bridge, instructions, chat endpoint) and the chat page, writing its unit tests, and running test conversations against Gemini. Those runs found three problems that were then fixed: every free model busy at once, repeated searches after an empty result, and a retry that could add a dish twice. |

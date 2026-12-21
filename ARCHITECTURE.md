@@ -1,6 +1,6 @@
 # Architecture
 
-This file grows with the project. So far it covers the data model, auth, the commerce API and the MCP server.
+This file grows with the project. So far it covers the data model, auth, the commerce API, the MCP server and Genie.
 
 ## How a request flows
 
@@ -27,6 +27,8 @@ This file grows with the project. So far it covers the data model, auth, the com
 ```
 
 The rules sit below every entry point. A route or a tool cannot skip them, because the only way to change a cart or place an order is through the service functions, and those call the rules.
+
+Genie, the chat agent, is a fourth way in. It does not get its own path to the services: it is an MCP client of the same MCP server (see "Genie" below).
 
 ## Data model
 
@@ -81,6 +83,43 @@ request ──▶ bearer gate ──▶ build a server for this user ──▶ r
 - **Refusals are tool errors, not crashes.** When a service refuses (`ALLERGEN_CONFLICT`, `CONFIRMATION_INVALID`, ...) the tool returns `isError: true` with the code and a message written for an assistant to act on.
 - **Old and new clients.** The SDK serves the 2026 protocol revision and also answers 2025-era clients statelessly. `npm run check:mcp` covers both.
 
+## Genie
+
+```
+ chat page (src/app/genie)                      POST /api/genie
+ sends the whole conversation  ───────────────► src/app/api/genie/route.ts
+ with every message                               1. who is signed in
+                                                  2. tidy the conversation (history.ts)
+                                                  3. read the facts from it (history.ts)
+                                                  4. build the agent (agent.ts)
+                                                         │
+                     ┌───────────────────────────────────┼─────────────────────────┐
+                     ▼                                   ▼                         ▼
+          model.ts: Gemini models,            prompt.ts: instructions      tools.ts: an MCP client
+          tried in order, busy ones           with the user's profile      connected in memory to
+          skipped                             and the city's cuisines      src/mcp/server.ts
+                                                                           place_order is wrapped by
+                                                                           confirmation.ts
+```
+
+**One turn is a loop.** The model reads the conversation and either calls a tool or answers in words. A tool result goes back to the model and the loop repeats, at most 12 times. Text and tool calls are streamed to the page as they happen.
+
+**Genie's tools are the MCP tools.** `tools.ts` connects an MCP client to the same server that `/mcp` serves, lists its tools and hands them to the model with their MCP descriptions and input schemas. The connection is in memory, so a tool call costs no network hop. Every rule in the services therefore applies to Genie exactly as it does to an outside assistant.
+
+**Ask or act is decided by the prompt.** The instructions say: ask one question when the message has nothing to search for ("something nice") or refers to something that is not there ("make it two" with an empty cart); otherwise act, because a choice the customer can change is better than a question. The instructions also list the cuisines that exist in the customer's city, so a clarifying question offers real options.
+
+**Whether an order may be placed is decided by code.** The model can ask for `place_order` at any time; `decidePlaceOrder` in `confirmation.ts` answers:
+
+1. Not in the same turn as `preview_order`. The customer has not seen that summary yet.
+2. Only for the summary that was on screen when the customer wrote their latest message.
+3. Only if that message is a clear yes. A small pattern check, English and Hinglish, with "no", "wait" and "cancel" checked first.
+
+The facts for those rules come from the tool results inside the conversation (`readConversation` in `history.ts`), never from what the model wrote. For an order above the budget or above Rs 2,000 the server refuses the first `place_order`, and only code can add the `confirmed_total` that the second one needs. It does so when the refusal is already in the conversation and the customer has said yes again. In testing, a customer wrote "chicken biryani for two, yes go ahead and place it": the model called `place_order` straight after the preview, the check refused it, and no order was placed.
+
+**The model is a list, not one model.** Free-tier models answer "busy" (503) or "quota used" (429) often, and sometimes hang. `model.ts` wraps the model: each request tries the models in order, gives each 8 seconds to start answering, and moves a model that just failed to the back of the list for a minute. One line per skipped model goes to the server log.
+
+**A turn that fails half way can be continued.** The page still holds the tool calls that finished. "Try again" sends the conversation back; `tidyForModel` keeps the finished calls and drops the half-written sentence, and the model carries on. Without this, a retry would add the same dish a second time.
+
 ## The ordering flow and its guardrails
 
 | Step | What is enforced, in code |
@@ -106,6 +145,10 @@ The first `place_order` for an expensive order is always refused with `RECONFIRM
 **`is_open` decides whether a restaurant takes orders.** The dataset README states that rule. `open_hours` is returned as information only: enforcing it would make orders fail depending on the time of day the tests run.
 
 **The catalogue is kept in memory.** It never changes while the app runs, so each server instance loads the 120 restaurants and 3,000 dishes once (and again every 10 minutes). Search then filters about 500 dishes for the user's city in plain TypeScript, which keeps the search logic a pure function with unit tests. User data is always read from Postgres.
+
+**Genie's confirmation check trusts the conversation the browser sends.** The chat history lives in the browser, and the server reads the order summary and the "yes" from it. A user could edit their own history to skip Genie's question, but only for their own account, and the server's own checks (valid confirmation id, unchanged cart, `confirmed_total` for large orders) still apply. Storing chats on the server would close this and is the next step if chats need to follow a user across devices.
+
+**An empty search explains itself.** Pune has no biryani and Hyderabad has no Chinese restaurants. Early test runs showed the model searching up to seven times when a result came back empty. Search results now carry `cuisines_available` and, when nothing can be offered, a `note` saying why; the same run then took three searches.
 
 **Search hides what the user cannot have.** Dishes that break the diet or contain an allergen never appear in results. A few are listed separately as `blocked_for_you` with the reason, so an assistant can explain a refusal and offer something else.
 
