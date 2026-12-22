@@ -1,11 +1,12 @@
-// The panel beside the chat: what Twiggy knows about you, and your cart.
+// The panel beside the chat: what Twiggy knows about you, your cart, and what
+// Genie remembers from your past orders.
 // Both come from the REST API, so they show what is really stored, not what the model said.
 
 import Link from "next/link";
 
 import type { Profile } from "@/lib/api-client";
 
-import { rupees, type Cart } from "./types";
+import { basketText, rupees, type Cart, type Preferences } from "./types";
 
 const DIET_LABEL: Record<Profile["diet"], string> = {
   veg: "Vegetarian",
@@ -14,7 +15,9 @@ const DIET_LABEL: Record<Profile["diet"], string> = {
   nonveg: "Non-vegetarian",
 };
 
-export function SidePanel({ user, cart, onEmptyCart }: { user: Profile; cart: Cart | null; onEmptyCart: () => void }) {
+type Props = { user: Profile; cart: Cart | null; memory: Preferences | null; onEmptyCart: () => void };
+
+export function SidePanel({ user, cart, memory, onEmptyCart }: Props) {
   return (
     <aside className="flex flex-col gap-4">
       <section className="card p-4">
@@ -81,6 +84,37 @@ export function SidePanel({ user, cart, onEmptyCart }: { user: Profile; cart: Ca
           </>
         )}
       </section>
+
+      {memory && memory.order_count > 0 && (
+        <section className="card p-4">
+          <h2 className="text-sm font-semibold">Genie remembers</h2>
+          <p className="mt-0.5 text-xs text-stone-500">
+            Worked out from your {memory.order_count} past {memory.order_count === 1 ? "order" : "orders"}. Nothing else is stored.
+          </p>
+          <dl className="mt-3 flex flex-col gap-2 text-sm">
+            {memory.usual && (
+              <div>
+                <dt className="text-stone-500">Your usual</dt>
+                <dd className="font-medium">
+                  {basketText(memory.usual)} from {memory.usual.restaurant_name}
+                </dd>
+              </div>
+            )}
+            {memory.favourite_restaurants.length > 0 && (
+              <div>
+                <dt className="text-stone-500">You order most from</dt>
+                <dd className="font-medium">{memory.favourite_restaurants.map((restaurant) => restaurant.name).join(", ")}</dd>
+              </div>
+            )}
+            {memory.typical_spend !== null && (
+              <div className="flex justify-between gap-3">
+                <dt className="text-stone-500">Typical order</dt>
+                <dd className="font-medium">{rupees(memory.typical_spend)}</dd>
+              </div>
+            )}
+          </dl>
+        </section>
+      )}
     </aside>
   );
 }

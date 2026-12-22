@@ -15,6 +15,7 @@ const WORKING: Record<string, string> = {
   track_order: "Checking the order",
   cancel_order: "Cancelling the order",
   get_profile: "Reading your profile",
+  get_preferences: "Recalling your past orders",
 };
 
 const REFUSALS: Record<string, string> = {
@@ -94,6 +95,8 @@ export function describeToolCall(call: ToolCall): { label: string; tone: "workin
       return { label: "Cancelled the order", tone: "done" };
     case "get_profile":
       return { label: "Read your profile", tone: "done" };
+    case "get_preferences":
+      return { label: `Recalled your past orders: ${Number(field(output, "order_count"))}`, tone: "done" };
     default:
       return { label: call.toolName, tone: "done" };
   }

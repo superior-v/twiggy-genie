@@ -15,7 +15,7 @@ import { OrderSummaryCard, OrderTracker } from "@/components/genie/order-cards";
 import { RichText } from "@/components/genie/rich-text";
 import { SidePanel } from "@/components/genie/side-panel";
 import { ToolTrace } from "@/components/genie/tool-trace";
-import { refusal, type Cart, type Order, type Preview, type ToolCall } from "@/components/genie/types";
+import { basketText, refusal, rupees, type Cart, type Order, type Preferences, type Preview, type ToolCall } from "@/components/genie/types";
 import { awaitingAnswer, tidyForModel, type ChatMessage } from "@/genie/history";
 import type { TurnUsage } from "@/genie/usage";
 import { api, type Profile } from "@/lib/api-client";
@@ -50,13 +50,16 @@ export default function GeniePage() {
   const router = useRouter();
   const [user, setUser] = useState<Profile | null>(null);
   const [cart, setCart] = useState<Cart | null>(null);
+  const [memory, setMemory] = useState<Preferences | null>(null); // from past orders
   const [input, setInput] = useState("");
   const chatKey = useRef<string | null>(null); // where this user's conversation is saved in the browser
   const bottom = useRef<HTMLDivElement>(null);
 
+  // The cart and the memory both change when an order is placed, so they are read together.
   const refreshCart = useCallback(async () => {
-    const result = await api<Cart>("/api/cart");
-    if (result.ok) setCart(result.data);
+    const [cartResult, memoryResult] = await Promise.all([api<Cart>("/api/cart"), api<Preferences>("/api/preferences")]);
+    if (cartResult.ok) setCart(cartResult.data);
+    if (memoryResult.ok) setMemory(memoryResult.data);
   }, []);
 
   const { messages, sendMessage, setMessages, status, error, stop, clearError } = useChat({
@@ -141,7 +144,28 @@ export default function GeniePage() {
                   before anything is placed.
                 </p>
               </div>
+              {memory?.usual && (
+                <button
+                  type="button"
+                  className="w-full max-w-md cursor-pointer rounded-xl border border-orange-200 bg-orange-50 px-4 py-3 text-left hover:border-orange-400"
+                  onClick={() => send("My usual, please")}
+                >
+                  <span className="text-xs font-semibold tracking-wide text-orange-800 uppercase">Your usual</span>
+                  <span className="mt-0.5 block text-sm font-medium">
+                    {basketText(memory.usual)} from {memory.usual.restaurant_name}
+                  </span>
+                  <span className="block text-xs text-stone-600">
+                    {rupees(memory.usual.total)} · ordered {memory.usual.times_ordered} times
+                    {memory.usual.can_order_now ? "" : " · not available right now"}
+                  </span>
+                </button>
+              )}
               <div className="flex flex-wrap gap-2">
+                {memory?.last_order && !memory.usual && (
+                  <button type="button" className="chip" onClick={() => send("Same as last time")}>
+                    Same as last time
+                  </button>
+                )}
                 {suggestionsFor(user).map((suggestion) => (
                   <button key={suggestion} type="button" className="chip" onClick={() => send(suggestion)}>
                     {suggestion}
@@ -247,7 +271,7 @@ export default function GeniePage() {
         </form>
       </section>
 
-      <SidePanel user={user} cart={cart} onEmptyCart={emptyCart} />
+      <SidePanel user={user} cart={cart} memory={memory} onEmptyCart={emptyCart} />
     </div>
   );
 }

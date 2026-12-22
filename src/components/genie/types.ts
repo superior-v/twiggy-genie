@@ -65,3 +65,27 @@ export function refusal(call: ToolCall): { code: string; message: string } | nul
 }
 
 export const rupees = (amount: number) => `₹${amount.toLocaleString("en-IN")}`;
+
+// What GET /api/preferences returns: memory worked out from past orders.
+export type PastBasket = {
+  restaurant_id: string;
+  restaurant_name: string;
+  items: { dish_id: string; name: string; quantity: number; unit_price: number; allowed_for_you: boolean; reason?: string }[];
+  total: number;
+  last_ordered_at: string;
+  can_order_now: boolean;
+  problem?: string;
+};
+
+export type Preferences = {
+  order_count: number;
+  usual: (PastBasket & { times_ordered: number }) | null;
+  last_order: PastBasket | null;
+  favourite_restaurants: { restaurant_id: string; name: string; cuisine: string; is_open: boolean; times_ordered: number }[];
+  favourite_dishes: { dish_id: string; name: string; restaurant_id: string; restaurant_name: string; times_ordered: number }[];
+  typical_spend: number | null;
+  usual_spice_level: number | null;
+};
+
+/** "2 × Paneer Biryani, 1 × Raita" */
+export const basketText = (basket: PastBasket) => basket.items.map((item) => `${item.quantity} × ${item.name}`).join(", ");
