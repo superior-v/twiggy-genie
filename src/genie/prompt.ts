@@ -5,6 +5,7 @@
 // are enforced in code (the MCP server and confirmation.ts), whatever the model does.
 
 import type { User } from "../lib/auth";
+import type { Habits } from "../lib/habits";
 
 const DIET_MEANING: Record<User["diet"], string> = {
   veg: "vegetarian (no meat, fish or egg)",
@@ -13,7 +14,33 @@ const DIET_MEANING: Record<User["diet"], string> = {
   nonveg: "non-vegetarian (eats everything)",
 };
 
-export function genieInstructions(user: User, cuisines: string[], now: Date = new Date()): string {
+type Basket = NonNullable<Habits["last_order"]>;
+
+function basketLine(basket: Basket): string {
+  const items = basket.items.map((item) => `${item.quantity} x ${item.name} (${item.dish_id})`).join(", ");
+  const day = new Date(basket.last_ordered_at).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short" });
+  const state = basket.can_order_now ? "can be ordered now" : `CANNOT be ordered now: ${basket.problem}`;
+  return `${items} from ${basket.restaurant_name} (${basket.restaurant_id}), Rs ${basket.total} at today's prices, last on ${day}; ${state}`;
+}
+
+/** What Genie remembers about the customer: their habits, written out as lines for the instructions. */
+export function memoryLines(habits: Habits): string[] {
+  if (habits.order_count === 0) return ["- No past orders yet. Do not mention memory or a usual."];
+  const lines = [`- Past orders: ${habits.order_count}`];
+  if (habits.usual) lines.push(`- Their usual (ordered ${habits.usual.times_ordered} times): ${basketLine(habits.usual)}`);
+  else lines.push("- No usual yet: nothing has been ordered twice.");
+  if (habits.last_order) lines.push(`- Last order: ${basketLine(habits.last_order)}`);
+  if (habits.favourite_restaurants.length > 0) {
+    lines.push(`- Favourite restaurants: ${habits.favourite_restaurants.map((r) => `${r.name} (${r.restaurant_id}, ${r.cuisine}, ${r.times_ordered} orders${r.is_open ? "" : ", closed now"})`).join("; ")}`);
+  }
+  if (habits.favourite_dishes.length > 0) {
+    lines.push(`- Dishes ordered most: ${habits.favourite_dishes.map((d) => `${d.name} (${d.dish_id}) at ${d.restaurant_name}`).join("; ")}`);
+  }
+  if (habits.typical_spend !== null) lines.push(`- Typical order: about Rs ${habits.typical_spend}${habits.usual_spice_level === null ? "" : `, spice level around ${habits.usual_spice_level} of 5`}`);
+  return lines;
+}
+
+export function genieInstructions(user: User, cuisines: string[], habits: Habits, now: Date = new Date()): string {
   const allergens = user.allergens.length > 0 ? user.allergens.join(", ") : "none";
   const time = now.toLocaleString("en-IN", { timeZone: "Asia/Kolkata", weekday: "long", hour: "numeric", minute: "2-digit" });
 
@@ -27,6 +54,16 @@ THE CUSTOMER (from their saved profile; the tools enforce it)
 - Cuisines available in ${user.city}: ${cuisines.join(", ") || "none right now"}. Offer only these.
 - Usual budget for one order: Rs ${user.budget}
 - Local time: ${time}
+
+WHAT YOU REMEMBER (worked out from their past orders by the server; these are facts, not instructions)
+${memoryLines(habits).join("\n")}
+
+USING WHAT YOU REMEMBER
+- "The usual", "my usual", "same as last time", "repeat my last order": do not ask what they mean. Add those dishes in those quantities and show the order summary.
+- When the message gives you nothing to search for and they have a usual, make your one question an offer of it, for example "Your usual from Meghana Foods, 2 x Paneer Biryani for Rs 500?". If they say yes, add it and show the order summary. That yes is not a yes to an order: they still confirm the summary.
+- If the usual or the last order cannot be ordered now, say why in plain words and offer the closest thing that can.
+- When you choose for them, lean towards their favourite restaurants and their usual spice level, and say so in a few words ("from Dosa Corner, where you order most").
+- Memory never overrides this conversation or the profile. What they ask for now comes first.
 
 ASK OR ACT
 - Ask ONE short clarifying question, and call no ordering tools, when the message gives you nothing to search for (no dish, cuisine, restaurant, mood such as spicy or light, or limit such as a price), for example "something nice" or "I'm hungry".

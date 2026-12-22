@@ -21,6 +21,8 @@ import { limitToApply, maxTotalOf } from "./price-limit";
 
 type ToolOutput = Record<string, unknown>;
 
+const ALREADY_IN_INSTRUCTIONS = new Set(["get_profile", "get_preferences"]);
+
 export type PriceLimitFacts = { inForce: number | undefined; typed: Set<number> };
 
 export async function connectGenieTools(user: User, facts: ConversationFacts, limit: PriceLimitFacts) {
@@ -42,9 +44,12 @@ export async function connectGenieTools(user: User, facts: ConversationFacts, li
   }
 
   // Every MCP tool becomes a tool the model can call, with the MCP description and input schema.
+  // Except the two that only read the profile and the memory: Genie already has both in its
+  // instructions, rebuilt on every request, so calling them would cost a model step for nothing.
   const { tools: definitions } = await mcp.listTools();
   const tools: ToolSet = {};
   for (const definition of definitions) {
+    if (ALREADY_IN_INSTRUCTIONS.has(definition.name)) continue;
     tools[definition.name] = dynamicTool({
       description: definition.description,
       inputSchema: jsonSchema(definition.inputSchema as JSONSchema7), // MCP input schemas are JSON Schema
