@@ -249,6 +249,28 @@ async function main() {
 
   check("clear_cart empties the cart", (await tool(client, "clear_cart")).data?.item_count === 0);
 
+  // ---------- preference memory, from past orders ----------
+  const regular = await connect(await evalToken({ diet: "veg", allergens: [], city: "Bengaluru", budget: 500 }));
+  const blank = await tool(regular, "get_preferences");
+  check("get_preferences is empty for a user with no orders", blank.ok && blank.data?.order_count === 0 && blank.data?.usual === null, blank.raw);
+  const orderOnce = async (quantity: number) => {
+    await tool(regular, "add_to_cart", { dish_id: "D0001", quantity });
+    const summary = await tool(regular, "preview_order");
+    return tool(regular, "place_order", { confirmation_id: summary.data?.confirmation_id });
+  };
+  await orderOnce(1);
+  const afterOne = await tool(regular, "get_preferences");
+  check("one order gives a last order but no usual", afterOne.data?.order_count === 1 && afterOne.data?.usual === null && afterOne.data?.last_order?.items?.[0]?.dish_id === "D0001", afterOne.raw);
+  const second = await orderOnce(1);
+  const afterTwo = await tool(regular, "get_preferences");
+  check("the same basket twice becomes the usual", afterTwo.data?.usual?.times_ordered === 2 && afterTwo.data.usual.items[0].dish_id === "D0001" && afterTwo.data.usual.can_order_now === true, afterTwo.raw);
+  check("it names the favourite restaurant", afterTwo.data?.favourite_restaurants?.[0]?.restaurant_id === "R001" && afterTwo.data.favourite_restaurants[0].times_ordered === 2, afterTwo.data?.favourite_restaurants);
+  await tool(regular, "cancel_order", { order_id: second.data?.order_id });
+  const afterCancel = await tool(regular, "get_preferences");
+  check("a cancelled order is forgotten", afterCancel.data?.order_count === 1 && afterCancel.data?.usual === null, afterCancel.raw);
+  check("another user's orders are not in my preferences", (await tool(other, "get_preferences")).data?.order_count === 0);
+  await regular.close();
+
   await Promise.all([client.close(), other.close(), rich.close()]);
   console.log(`\n${passed} passed, ${failed} failed`);
   process.exit(failed === 0 ? 0 : 1);

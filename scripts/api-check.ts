@@ -175,6 +175,11 @@ async function main() {
   const bigPlaced = await call("POST", "/api/orders", { token: rich, body: { confirmation_id: bigPreview.body.confirmation_id, confirmed_total: 2401 } });
   check("with the confirmed total it is placed", bigPlaced.status === 201 && bigPlaced.body.total === 2401, bigPlaced.body);
 
+  // ---------- preference memory ----------
+  const memory = await call("GET", "/api/preferences", { token: rich });
+  check("preferences come from the user's own orders", memory.status === 200 && memory.body.order_count === 1 && memory.body.last_order?.total === 2401 && memory.body.usual === null, memory.body);
+  check("preferences need a login", (await call("GET", "/api/preferences")).status === 401);
+
   // ---------- sign-up, login, logout ----------
   const email = `check-${Date.now()}@example.com`;
   const account = { name: "Check User", email, password: "correct horse battery", diet: "Jain", allergens: ["Milk"], city: "bombay" };

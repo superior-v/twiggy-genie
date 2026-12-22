@@ -50,6 +50,13 @@ describe("the Twiggy MCP server", () => {
     }
   });
 
+  it("adds four tools of its own and nothing else", async () => {
+    const { tools } = await (await connect()).listTools();
+    expect(tools.map((tool) => tool.name).sort()).toEqual(
+      ["add_to_cart", "cancel_order", "clear_cart", "get_menu", "get_preferences", "get_profile", "place_order", "preview_order", "search_restaurants", "track_order", "update_cart_item", "view_cart"],
+    );
+  });
+
   it("gives every tool a description and typed input and output schemas", async () => {
     const { tools } = await (await connect()).listTools();
     for (const tool of tools) {

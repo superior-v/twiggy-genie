@@ -130,3 +130,33 @@ export const ProfileOutput = z.object({
   address: z.string(),
   budget: z.number(),
 });
+
+// A past order as it could be ordered again today.
+const PastBasket = z.object({
+  restaurant_id: z.string(),
+  restaurant_name: z.string(),
+  items: z.array(
+    z.object({
+      dish_id: z.string(),
+      name: z.string(),
+      quantity: z.number(),
+      unit_price: z.number().describe("Today's price, in rupees."),
+      allowed_for_you: z.boolean(),
+      reason: z.string().optional().describe("Why the user cannot have this dish now."),
+    }),
+  ),
+  total: z.number().describe("At today's prices, in rupees."),
+  last_ordered_at: z.string(),
+  can_order_now: z.boolean().describe("False when the restaurant is closed or a dish no longer fits the user's diet or allergens."),
+  problem: z.string().optional().describe("Why it cannot be ordered now."),
+});
+
+export const PreferencesOutput = z.object({
+  order_count: z.number().describe("Past orders looked at. Cancelled orders are left out."),
+  usual: PastBasket.extend({ times_ordered: z.number() }).nullable().describe("The basket ordered most often, if any was ordered at least twice."),
+  last_order: PastBasket.nullable(),
+  favourite_restaurants: z.array(z.object({ restaurant_id: z.string(), name: z.string(), cuisine: z.string(), is_open: z.boolean(), times_ordered: z.number() })),
+  favourite_dishes: z.array(z.object({ dish_id: z.string(), name: z.string(), restaurant_id: z.string(), restaurant_name: z.string(), times_ordered: z.number() })),
+  typical_spend: z.number().nullable().describe("The middle value of past order totals, in rupees."),
+  usual_spice_level: z.number().nullable().describe("The middle spice level of dishes ordered, 0 to 5."),
+});
