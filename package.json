@@ -12,6 +12,7 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:seed": "tsx --env-file=.env.local scripts/seed.ts",
+    "db:seed-demo": "tsx --env-file=.env.local scripts/seed-demo.ts",
     "check:api": "tsx scripts/api-check.ts",
     "check:mcp": "tsx scripts/mcp-check.ts",
     "genie": "tsx scripts/genie-chat.ts",
