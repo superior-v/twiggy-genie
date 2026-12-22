@@ -190,6 +190,14 @@ function findHits(input: SearchInput, words: string[], needAllWords: boolean): H
   return hits;
 }
 
+/** The cheapest dish the same search finds for this user once the price limit is dropped. */
+function cheapestWithoutPriceLimit(input: SearchInput, words: string[]) {
+  const withoutLimit = { ...input, filters: { ...input.filters, max_price: undefined } };
+  return findHits(withoutLimit, words, true)
+    .flatMap((hit) => hit.allowed.map(({ dish }) => ({ dish, restaurant: hit.restaurant })))
+    .sort((a, b) => a.dish.price - b.dish.price)[0];
+}
+
 /** The cuisines of the restaurants that are open, sorted. Tells an assistant what it can offer here. */
 export function cuisinesAvailable(cityRestaurants: Restaurant[]): string[] {
   return [...new Set(cityRestaurants.filter((r) => r.isOpen).map((r) => r.cuisine))].sort();
@@ -216,12 +224,16 @@ export function searchCatalogue(input: SearchInput) {
   const cuisines = cuisinesAvailable(input.restaurants);
   const wanted = input.filters.cuisine?.toLowerCase();
   const cuisineMissing = wanted !== undefined && !cuisines.some((cuisine) => cuisine.toLowerCase().includes(wanted));
+  const limit = input.filters.max_price;
+  const cheapest = withFood.length === 0 && limit !== undefined ? cheapestWithoutPriceLimit(input, words) : undefined;
   const note =
     withFood.length > 0
       ? undefined
       : cuisineMissing
         ? `No open restaurant in this city serves ${input.filters.cuisine}. See cuisines_available.`
-        : blocked.length > 0
+        : cheapest
+          ? `Nothing matches under Rs ${limit}. Without the price limit, the cheapest match is ${cheapest.dish.name} (${cheapest.dish.id}) at ${cheapest.restaurant.name} (${cheapest.restaurant.id}) for Rs ${cheapest.dish.price}. Tell the user, and ask before going above their limit.`
+          : blocked.length > 0
           ? "Every match breaks this user's diet or allergens (see blocked_for_you). Offer something else from cuisines_available."
           : "Nothing in this city matches. Searching again with similar words will not help: loosen a filter, or offer something from cuisines_available.";
 

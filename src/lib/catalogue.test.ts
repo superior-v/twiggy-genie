@@ -174,6 +174,14 @@ describe("empty results explain themselves", () => {
     expect(result.note).toMatch(/breaks this user's diet or allergens/);
   });
 
+  it("names the cheapest match when only the price limit is in the way", () => {
+    const result = search("Hyderabad", "veg", ["tree_nut"], { max_price: 150 });
+    expect(result.restaurants).toEqual([]);
+    expect(result.note).toMatch(/^Nothing matches under Rs 150\. Without the price limit, the cheapest match is .+ \(D\d{4}\) at .+ \(R\d{3}\) for Rs \d+\./);
+    // The same search with room in the budget finds food and needs no note.
+    expect(search("Hyderabad", "veg", ["tree_nut"], { max_price: 400 }).note).toBeUndefined();
+  });
+
   it("says when nothing matches at all", () => {
     const result = search("Pune", "veg", [], { query: "biryani" });
     expect(result.restaurants).toEqual([]);
