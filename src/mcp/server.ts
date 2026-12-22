@@ -125,10 +125,17 @@ export function buildTwiggyServer(user: User): McpServer {
       title: "Preview the order (step 1 of 2)",
       description:
         "Freeze the current cart into an order summary and get a confirmation_id, valid for 10 minutes. Nothing is ordered yet. Show the summary to the user and wait for an explicit yes before calling place_order.",
+      inputSchema: z.object({
+        max_total: z
+          .number()
+          .positive()
+          .optional()
+          .describe('A price limit the user stated for this order in the conversation, in rupees ("under 300" is 300). The preview is refused with OVER_PRICE_LIMIT when the cart costs more. Leave out if they stated none: the budget in their profile is not a limit, and is handled by place_order.'),
+      }),
       outputSchema: PreviewOutput,
       annotations: changesState,
     },
-    () => run(PreviewOutput, () => previewOrder(user)),
+    ({ max_total }) => run(PreviewOutput, () => previewOrder(user, { maxTotal: max_total })),
   );
 
   server.registerTool(

@@ -203,6 +203,11 @@ async function main() {
   check("preview_order returns a confirmation_id and the summary", preview.ok && /^cnf_/.test(preview.data?.confirmation_id) && preview.data?.total === 686, preview.raw);
   check("the delivery address comes from the profile", preview.data?.delivery_address === profile.data?.address, preview.data);
   const confirmationId = preview.data.confirmation_id;
+  const capped = await tool(client, "preview_order", { max_total: 500 });
+  check("preview_order refuses a cart above the price limit the user gave", capped.code === "OVER_PRICE_LIMIT", capped.raw);
+  check("preview_order accepts a price limit the cart fits in", (await tool(client, "preview_order", { max_total: 700 })).data?.total === 686);
+  const bare = (await client.callTool({ name: "preview_order" })) as any;
+  check("preview_order works when a client sends no arguments at all", bare.isError !== true, bare);
 
   const overBudget = await tool(client, "place_order", { confirmation_id: confirmationId });
   check("an over-budget order is refused until the user confirms the amount", overBudget.code === "RECONFIRMATION_REQUIRED", overBudget.raw);

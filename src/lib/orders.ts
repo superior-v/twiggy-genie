@@ -30,7 +30,7 @@ type OrderItem = typeof orderItems.$inferSelect;
 
 // ---------- preview ----------
 
-export async function previewOrder(user: User) {
+export async function previewOrder(user: User, options: { maxTotal?: number } = {}) {
   const [catalogue, rows] = await Promise.all([getCatalogue(), loadCartRows(user.id)]);
   const cart = summariseCart(user, rows, catalogue);
 
@@ -46,6 +46,15 @@ export async function previewOrder(user: User) {
     if (!verdict.allowed) {
       throw new AppError(verdict.code, `${verdict.reason} Remove it from the cart before ordering.`);
     }
+  }
+
+  // A limit the user gave for this order ("under 300"). No summary is made above it.
+  if (options.maxTotal !== undefined && cart.total > options.maxTotal) {
+    throw new AppError(
+      "OVER_PRICE_LIMIT",
+      `The cart comes to Rs ${cart.total}, above the limit of Rs ${options.maxTotal} the user gave. Change the cart, or tell the user and ask whether they want to raise the limit.`,
+      { total: cart.total, max_total: options.maxTotal },
+    );
   }
 
   const confirmationId = `cnf_${randomBytes(16).toString("hex")}`;

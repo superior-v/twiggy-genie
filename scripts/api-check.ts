@@ -127,6 +127,8 @@ async function main() {
   const preview1 = await call("POST", "/api/orders/preview", { token: veg });
   check("preview returns a confirmation id and the summary", preview1.status === 201 && /^cnf_/.test(preview1.body.confirmation_id) && preview1.body.total === 686, preview1.body);
   check("preview says an over-budget order needs reconfirmation", preview1.body.needs_reconfirmation === true);
+  const capped = await call("POST", "/api/orders/preview", { token: veg, body: { max_total: 500 } });
+  check("preview refuses a cart above the price limit the user gave", capped.status === 409 && code(capped) === "OVER_PRICE_LIMIT", capped.body);
 
   const noConfirm = await call("POST", "/api/orders", { token: veg, body: { confirmation_id: preview1.body.confirmation_id } });
   check("over-budget order is refused until the total is confirmed", noConfirm.status === 409 && code(noConfirm) === "RECONFIRMATION_REQUIRED", noConfirm.body);
