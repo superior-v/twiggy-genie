@@ -2,8 +2,12 @@
 
 import { DefaultChatTransport, readUIMessageStream, type UIMessage } from "ai";
 
+import type { TurnUsage } from "../../src/genie/usage";
+
 export type ToolStep = { tool: string; input: unknown; output: unknown };
-export type Turn = { text: string; tools: ToolStep[]; ms: number; messages: UIMessage[] };
+export type Turn = { text: string; tools: ToolStep[]; ms: number; messages: UIMessage[]; usage: TurnUsage | null };
+
+const TURN_LIMIT_MS = 240_000; // give up on a turn that hangs
 
 /** A fresh test user with the given profile, from the contest's token endpoint. */
 export async function evalToken(base: string, profile: Record<string, unknown>): Promise<string> {
@@ -32,7 +36,7 @@ export async function genieTurn(base: string, token: string, history: UIMessage[
     chatId: "script",
     messageId: undefined,
     messages,
-    abortSignal: undefined,
+    abortSignal: AbortSignal.timeout(TURN_LIMIT_MS),
   });
 
   let reply: UIMessage | undefined;
@@ -45,5 +49,6 @@ export async function genieTurn(base: string, token: string, history: UIMessage[
     if (part.type === "text") replyText += part.text;
     if (part.type === "dynamic-tool") tools.push({ tool: part.toolName, input: part.input, output: "output" in part ? part.output : undefined });
   }
-  return { text: replyText.trim(), tools, ms: Date.now() - started, messages: [...messages, reply] };
+  const usage = (reply.metadata as TurnUsage | undefined) ?? null; // missing when the turn failed half way
+  return { text: replyText.trim(), tools, ms: Date.now() - started, messages: [...messages, reply], usage };
 }

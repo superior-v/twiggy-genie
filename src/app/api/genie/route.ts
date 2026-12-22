@@ -8,6 +8,7 @@ import { createAgentUIStreamResponse, safeValidateUIMessages, type UIMessage } f
 
 import { createGenie } from "@/genie/agent";
 import { tidyForModel, type ChatMessage } from "@/genie/history";
+import { usageCounter } from "@/genie/usage";
 import { requireUser } from "@/lib/auth";
 import { AppError } from "@/lib/errors";
 import { errorResponse } from "@/lib/http";
@@ -37,10 +38,17 @@ export async function POST(request: Request): Promise<Response> {
     return errorResponse(error);
   }
 
+  const usage = usageCounter();
+
   return createAgentUIStreamResponse({
     agent: genie.agent,
     uiMessages: messages,
     abortSignal: request.signal,
+    // Count the model calls and tokens of this turn, and send the total with the reply.
+    messageMetadata: ({ part }) => {
+      if (part.type === "finish-step") usage.add(part);
+      if (part.type === "finish") return usage.total();
+    },
     onFinish: () => {
       void genie.close();
     },

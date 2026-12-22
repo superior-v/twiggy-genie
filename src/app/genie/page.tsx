@@ -17,6 +17,7 @@ import { SidePanel } from "@/components/genie/side-panel";
 import { ToolTrace } from "@/components/genie/tool-trace";
 import { refusal, type Cart, type Order, type Preview, type ToolCall } from "@/components/genie/types";
 import { awaitingAnswer, tidyForModel, type ChatMessage } from "@/genie/history";
+import type { TurnUsage } from "@/genie/usage";
 import { api, type Profile } from "@/lib/api-client";
 
 const transport = new DefaultChatTransport({ api: "/api/genie" });
@@ -185,6 +186,7 @@ export default function GeniePage() {
                         </div>
                       );
                     })}
+                    <UsageLine usage={message.metadata as TurnUsage | undefined} />
                   </div>
                 ),
               )}
@@ -247,5 +249,16 @@ export default function GeniePage() {
 
       <SidePanel user={user} cart={cart} onEmptyCart={emptyCart} />
     </div>
+  );
+}
+
+/** A quiet line under a reply: how much model work the turn took. */
+function UsageLine({ usage }: { usage: TurnUsage | undefined }) {
+  if (!usage) return null;
+  const tokens = (usage.inputTokens + usage.outputTokens).toLocaleString("en-IN");
+  return (
+    <p className="px-1 text-[11px] text-stone-400">
+      {usage.modelCalls} model {usage.modelCalls === 1 ? "call" : "calls"} · {tokens} tokens · {usage.models.join(", ")}
+    </p>
   );
 }
