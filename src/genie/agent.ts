@@ -6,6 +6,7 @@ import type { User } from "../lib/auth";
 import { cuisinesInCity } from "../lib/catalogue";
 import { readConversation, type ChatMessage } from "./history";
 import { genieModel } from "./model";
+import { amountsTyped, limitInForce } from "./price-limit";
 import { genieInstructions } from "./prompt";
 import { connectGenieTools } from "./tools";
 
@@ -15,7 +16,7 @@ const MAX_STEPS = 12;
 
 export async function createGenie(user: User, messages: ChatMessage[]) {
   const facts = readConversation(messages);
-  const [{ tools, close }, cuisines] = await Promise.all([connectGenieTools(user, facts), cuisinesInCity(user.city)]);
+  const [{ tools, close }, cuisines] = await Promise.all([connectGenieTools(user, facts, { inForce: limitInForce(messages), typed: amountsTyped(messages) }), cuisinesInCity(user.city)]);
 
   const agent = new ToolLoopAgent({
     model: genieModel(),

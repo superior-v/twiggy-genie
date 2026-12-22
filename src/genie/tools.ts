@@ -6,7 +6,8 @@
 //
 // Two tools get a wrapper here, because Genie can see the conversation and
 // the MCP server cannot:
-//   preview_order  remembers that a summary was made in this turn
+//   preview_order  remembers that a summary was made in this turn, and holds the
+//                  customer's price limit steady (price-limit.ts)
 //   place_order    asks decidePlaceOrder (confirmation.ts) before calling the server
 
 import { Client } from "@modelcontextprotocol/client";
@@ -16,10 +17,13 @@ import { dynamicTool, jsonSchema, type JSONSchema7, type ToolSet } from "ai";
 import type { User } from "../lib/auth";
 import { buildTwiggyServer } from "../mcp/server";
 import { decidePlaceOrder, type ConversationFacts } from "./confirmation";
+import { limitToApply, maxTotalOf } from "./price-limit";
 
 type ToolOutput = Record<string, unknown>;
 
-export async function connectGenieTools(user: User, facts: ConversationFacts) {
+export type PriceLimitFacts = { inForce: number | undefined; typed: Set<number> };
+
+export async function connectGenieTools(user: User, facts: ConversationFacts, limit: PriceLimitFacts) {
   const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
   await buildTwiggyServer(user).connect(serverSide);
   const mcp = new Client({ name: "genie", version: "1.0.0" });
@@ -49,12 +53,15 @@ export async function connectGenieTools(user: User, facts: ConversationFacts) {
   }
 
   let previewedThisTurn = facts.previewedThisTurn;
+  let limitInForce = limit.inForce;
 
   tools.preview_order = dynamicTool({
     description: tools.preview_order.description,
-    inputSchema: jsonSchema({ type: "object", properties: {} }),
+    inputSchema: tools.preview_order.inputSchema, // the MCP tool's own: an optional max_total
     execute: async (input) => {
-      const output = await call("preview_order", input);
+      // Code decides which limit applies, not only what the model sent this time.
+      limitInForce = limitToApply(limitInForce, maxTotalOf(input), limit.typed);
+      const output = await call("preview_order", limitInForce === undefined ? {} : { max_total: limitInForce });
       if (!output.error) previewedThisTurn = true;
       return output;
     },
