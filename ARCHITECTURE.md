@@ -11,7 +11,7 @@ This file grows with the project. So far it covers the data model, auth, the com
         └──────────┬──────────┘                        │
                    ▼                                   ▼
         src/app/api/**/route.ts                 src/app/mcp/route.ts
-        thin: read input, call a service        src/mcp/server.ts: 11 tools,
+        thin: read input, call a service        src/mcp/server.ts: 12 tools,
                                                 thin: same services
                    │                                   │
                    └───────────────┬───────────────────┘
@@ -78,7 +78,7 @@ request ──▶ bearer gate ──▶ build a server for this user ──▶ r
 
 - **Per-user auth.** The route looks the token up before anything else. The user it finds is handed to `buildTwiggyServer(user)`, and every tool closes over that user. No tool takes a user id, so a caller cannot act for anyone else.
 - **Stateless.** A fresh server object is built for each request and thrown away after it. There are no sessions to store, which is what a serverless host needs, and two users can never share state.
-- **Tools are thin.** Each of the 11 tools is a few lines: validate the input, call the same service function the REST route calls, and shape the result. The guardrails live in the services, so they cannot differ between REST and MCP.
+- **Tools are thin.** Each of the 12 tools is a few lines: validate the input, call the same service function the REST route calls, and shape the result. The guardrails live in the services, so they cannot differ between REST and MCP.
 - **Typed both ways.** Input schemas are zod objects in `server.ts`. Output schemas are in `schemas.ts`, and every result is parsed through its schema before it is sent, so a field that is not in the schema (a restaurant description, a password hash) cannot leave the server by accident.
 - **Refusals are tool errors, not crashes.** When a service refuses (`ALLERGEN_CONFLICT`, `CONFIRMATION_INVALID`, ...) the tool returns `isError: true` with the code and a message written for an assistant to act on.
 - **Old and new clients.** The SDK serves the 2026 protocol revision and also answers 2025-era clients statelessly. `npm run check:mcp` covers both.
@@ -121,6 +121,21 @@ The facts for those rules come from the tool results inside the conversation (`r
 **The model is a list, not one model.** Free-tier models answer "busy" (503) or "quota used" (429) often, and sometimes hang. `model.ts` wraps the model: each request tries the models in order, gives each 8 seconds to start answering, and moves a model that just failed to the back of the list for a minute. One line per skipped model goes to the server log.
 
 **A turn that fails half way can be continued.** The page still holds the tool calls that finished. "Try again" sends the conversation back; `tidyForModel` keeps the finished calls and drops the half-written sentence, and the model carries on. Without this, a retry would add the same dish a second time.
+
+### Preference memory
+
+Genie remembers what a customer orders, and nothing is stored to make that happen.
+
+```
+ orders + order_items ──► getHabits(user)  ──► summariseHabits()         ──► Genie's instructions ("WHAT YOU REMEMBER")
+ (not cancelled,          src/lib/habits.ts    pure function, unit-tested ──► get_preferences (MCP), GET /api/preferences
+  newest 50)                                                              ──► "Your usual" card on the chat page
+```
+
+- **The usual** is the basket (same restaurant, same set of dishes) ordered most often, once it has been ordered at least twice. Quantities come from the latest time, prices from today's menu.
+- **Checked against today.** Each remembered basket is run through the same diet and allergen check as `add_to_cart`, and against `is_open`. A usual that can no longer be ordered is marked `can_order_now: false` with the reason, so Genie can say why instead of failing at the cart.
+- **Memory is a suggestion, never a shortcut.** "My usual" only saves the search. The dishes still go through `add_to_cart`, the summary through `preview_order`, and `place_order` through the same confirmation check, so a remembered order needs the same yes as any other.
+- **In the instructions, not a tool call.** The memory is rebuilt on every request and written into Genie's instructions, so "I'm hungry" can be answered with an offer in one model call. Genie is not given `get_preferences` or `get_profile` as tools: both are already in its instructions, and the first test run showed it spending a model call to fetch what it already had.
 
 ## The ordering flow and its guardrails
 
@@ -199,7 +214,9 @@ A task is a success only when every check passes and there is no violation.
 
 **The functions run in Singapore (`vercel.json`), the same region as the database.** Every request makes one to three database calls, so keeping the two together matters more than being close to any one user.
 
-**Three tools beyond the required eight.** `update_cart_item` and `clear_cart` exist because "make it two" and "swap the paneer" need a way to set a quantity or remove a dish, and `add_to_cart` only adds. `get_profile` lets an assistant read the diet, allergens and budget so it can explain a refusal. None of them can change the profile or the address.
+**Memory is derived, not stored.** There is no preferences table. The habits are computed from the orders on each request (two queries, at most 50 orders). It can never disagree with the order history, a cancelled order is forgotten at once, and there is no second copy of personal data to keep in step or delete. The cost is that it only knows what orders can show: it does not remember things said in chat ("I don't like coriander").
+
+**Four tools beyond the required eight.** `get_preferences` lets an outside assistant offer "your usual" the way Genie does. `update_cart_item` and `clear_cart` exist because "make it two" and "swap the paneer" need a way to set a quantity or remove a dish, and `add_to_cart` only adds. `get_profile` lets an assistant read the diet, allergens and budget so it can explain a refusal. None of them can change the profile or the address.
 
 **The second confirmation is an argument, `confirmed_total`.** The server cannot see the conversation, so it cannot know whether the user really said yes. What it can do is refuse the first `place_order` for an expensive order and require the exact total to be sent back. A wrong total is refused again. This makes skipping the question a deliberate act by the assistant, never an accident.
 
