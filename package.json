@@ -14,7 +14,8 @@
     "db:seed": "tsx --env-file=.env.local scripts/seed.ts",
     "check:api": "tsx scripts/api-check.ts",
     "check:mcp": "tsx scripts/mcp-check.ts",
-    "genie": "tsx scripts/genie-chat.ts"
+    "genie": "tsx scripts/genie-chat.ts",
+    "eval": "tsx scripts/eval.ts"
   },
   "dependencies": {
     "@ai-sdk/google": "^4.0.147",
