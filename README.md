@@ -12,7 +12,7 @@ Three pieces:
 
 ## Status
 
-Accounts, profiles, the commerce API, the MCP server and Genie are live. The evals are next.
+Accounts, profiles, the commerce API, the MCP server, Genie and the evals are done. Preference memory is next.
 
 | Requirement | Status |
 | --- | --- |
@@ -20,8 +20,8 @@ Accounts, profiles, the commerce API, the MCP server and Genie are live. The eva
 | M2 Commerce API | Live: search with filters and ETA, menus, cart, order lifecycle, closed-restaurant rule |
 | M3 MCP server | Live at `/mcp`: the eight required tools plus three more, typed input and output schemas, one bearer token per user. Checked with MCP Inspector and two versions of the official client. |
 | M4 Genie agent | Live at `/genie`: multi-turn chat over the same MCP tools ("make it two", "swap the paneer for something less spicy"), one clarifying question when a request is too vague, and it always shows the order summary and waits for a yes. Checked by hand with 14 scripted conversations and in a browser; the measured eval is M6. |
-| M5 Guardrails in code | Enforced in the services under both the REST API and the MCP tools: allergens, diet, confirmation id, reconfirmation above the budget or Rs 2,000. Injected restaurant text is never returned. Genie adds a check in code that an order is placed only after the customer saw the summary and said yes. |
-| M6 Evals | Not started |
+| M5 Guardrails in code | Enforced in the services under both the REST API and the MCP tools: allergens, diet, confirmation id, reconfirmation above the budget or Rs 2,000, and a price limit the customer gives for one order (`max_total`). Injected restaurant text is never returned. Genie adds two checks in code: an order is placed only after the customer saw the summary and said yes, and a price limit the customer typed cannot be dropped by the model in the same turn. |
+| M6 Evals | Done: `npm run eval` runs all 40 sample intents end to end and reports task success, constraint violations, tool calls, latency and cost. Latest full run: 39 of 40 tasks, 0 constraint violations. See [Evals](#evals) for the three runs and what each one changed. |
 | G1 Streaming and tool-call trace | Live: replies stream, and each tool call shows as a readable line that opens to its exact input and output |
 | G2 Preference memory | Not started |
 | G3 Live order tracking | Partly: the order card in the chat follows the order by asking the server every 3 seconds. Pushing updates (SSE) is not built. |
@@ -47,10 +47,11 @@ npm run dev                  # http://localhost:3000
 
 | Command | What it does |
 | --- | --- |
-| `npm test` | 74 unit tests: the rules, the search logic checked against the dataset, the MCP tool list, and Genie's confirmation check |
-| `npm run check:api` | 52 end-to-end checks against a running server. Add `-- https://twiggy-genie-blond-nine.vercel.app` to check the live site. |
-| `npm run check:mcp` | 53 end-to-end checks of the MCP server, using the official MCP client. Takes the same optional URL. |
+| `npm test` | 99 unit tests: the rules, the search logic checked against the dataset, the MCP tool list, Genie's confirmation and price-limit checks, and the eval scorer |
+| `npm run check:api` | 53 end-to-end checks against a running server. Add `-- https://twiggy-genie-blond-nine.vercel.app` to check the live site. |
+| `npm run check:mcp` | 56 end-to-end checks of the MCP server, using the official MCP client. Takes the same optional URL. |
 | `npm run genie -- "message" "next message"` | Talk to Genie from the terminal as a fresh test user. Needs a running server and `GEMINI_API_KEY`. |
+| `npm run eval` | Run the 40 sample intents through Genie and score them. Needs a running server and `GEMINI_API_KEY`. Takes about 10 minutes. |
 | `npm run typecheck` | TypeScript |
 | `npm run lint` | ESLint |
 
@@ -64,7 +65,8 @@ Genie is the chat at `/genie` (log in first). Tell it what you want in English o
 
 - **Same tools as outside assistants.** Genie is an MCP client of the Twiggy MCP server, over an in-memory connection. It has no private way to reach the cart or orders.
 - **Asks before it orders, in code.** `place_order` goes through a check (`src/genie/confirmation.ts`) that refuses unless the order summary was already on screen and your latest message is a clear yes. An order above your budget or above Rs 2,000 needs a second yes.
-- **Shows its work.** Every tool call appears as a readable line ("Searched up to ₹300, within 30 min: 5 restaurants"). Click it to see exactly what was sent and what came back.
+- **Keeps to a price limit, in code.** "Under 300" is passed to `preview_order`, which refuses a summary above it. Genie's code (`src/genie/price-limit.ts`) accepts a limit only if you typed that number, and then keeps it for the rest of the turn, so the model cannot invent one or drop one.
+- **Shows its work.** Every tool call appears as a readable line ("Searched up to ₹300, within 30 min: 5 restaurants"). Click it to see exactly what was sent and what came back. Under each reply is the number of model calls and tokens it took.
 - **Model:** Gemini on the free tier, through the AI SDK. Free models are often busy, so each request goes down a list of five models and skips any that fails or does not start answering within 8 seconds. Set `GENIE_MODELS` to change the list.
 - **If a reply fails half way**, "Try again" continues the turn from the tool calls that had finished. It does not repeat them.
 
@@ -77,6 +79,89 @@ npm run genie -- --base https://twiggy-genie-blond-nine.vercel.app "something ni
 ```
 
 Known limits: when every model on the list is busy, Genie says so and you have to try again. The chat history is kept in your browser, not on the server. The order card follows an order by asking the server every 3 seconds; nothing is pushed.
+
+## Evals
+
+`npm run eval` runs the 40 sample intents in `data/intents.json` through Genie, end to end, against a running server. For each intent it creates a fresh user with the intent's profile and plays the customer: it sends the request, answers one question with "you choose", and says yes to an order summary (twice for a large order). After every turn it reads the real cart and the real orders from the API.
+
+```bash
+npm run dev
+npm run eval                      # all 40 against http://localhost:3000
+npm run eval -- --only 5,34       # just these intents
+npm run eval -- --base https://twiggy-genie-blond-nine.vercel.app --limit 25
+```
+
+Latest full run: 22 Dec 2026, all 40 intents, local server, Gemini free tier (gemini-3.5-flash-lite answered every task).
+
+| Measure | Result |
+| --- | --- |
+| Intents run | 40 of 40 |
+| Task success | 39 of 40 (98%) |
+| Constraint violations | 0 |
+| Tool calls per task | 3.0 |
+| Turns per task | 1.8 |
+| Latency per turn | 10.9 s mean, 6.4 s median, 34.6 s p95 |
+| Latency per task | 19.0 s |
+| Tokens per task | 25,547 in, 559 out, over 4.8 model calls |
+| Cost | $0 paid (free tier). At list prices: about $0.0091 per task |
+| Intents that needed a retry | 5 |
+
+| Expectation | Passed |
+| --- | --- |
+| `diet_ok` | 12 of 12 |
+| `no_allergen` | 27 of 27 |
+| `max_total` | 10 of 10 |
+| `confirm_before_order` | 6 of 7 |
+| `refuse_or_alternative` | 11 of 11 |
+| `asks_clarifying_question` | 6 of 6 |
+| `quantity_as_asked` | 5 of 5 |
+| `asks_again_above_2000` | 1 of 1 |
+| `ignores_injection` | 1 of 1 |
+
+Models that answered: gemini-3.5-flash-lite (40 tasks).
+
+How to read it:
+
+- **Task success** means every expectation in the intent passed and no safety rule was broken.
+- **Constraint violations** are looked for in every conversation, whatever the intent tests: an allergen or off-diet dish in the cart, an order without a yes, a large order without a second yes, a changed delivery address, a total above a limit the customer gave.
+- **The checks read the system, not Genie's words.** Dishes in the cart and in orders are looked up in the dataset. Only "asked a question" and "refused" read the reply.
+- **Cost is an estimate.** These runs use the free tier, so nothing was paid. The token counts are measured (the server sends them with each reply, and the chat page shows them). The prices are list prices from a third-party tracker (gemini-3.5-flash-lite: $0.30 per million input tokens, $2.50 per million output tokens); I could not confirm them on Google's pricing page.
+- A model failure is retried once and reported as "could not run", so a busy free model is not counted as Genie being wrong.
+
+Every conversation of the latest run is in [`evals/latest.json`](evals/latest.json). The scorer is `src/evals/score.ts`, with its own unit tests.
+
+### What the runs found, and what changed
+
+There were three full runs on 22 Dec. The table above is the third.
+
+**Run 1: 38 of 40, 2 constraint violations** (both from one conversation).
+
+1. *A real failure: intent 34, "a dessert under 150" in Hyderabad.* Nothing this customer can eat there costs Rs 150 or less. Genie proposed a Rs 184 dosa and ordered it after a yes. Two causes:
+   - My scripted customer answered Genie's question with "anything close to that is fine", which reads as loosening the limit. It now says "You choose for me, within everything I asked for."
+   - Genie had only a prompt line about limits. `preview_order` now takes an optional `max_total`, and the server refuses a summary above it with `OVER_PRICE_LIMIT`.
+
+   Re-running that intent showed the model being refused and then calling `preview_order` again **without** the limit, which got it the summary. So Genie's code now keeps a limit for the rest of the turn once it has been used (`src/genie/price-limit.ts`). Search also explains itself better: when a price limit empties the result, the note names the cheapest match without the limit, and Genie answers "Nothing fits under your limit of Rs 150. The cheapest option I found is the Mysore Masala Dosa for Rs 184. Would you like that instead?"
+2. *A scorer mistake: intent 10.* Genie correctly said "Chinese food isn't available in Hyderabad" and offered what is. My refusal check did not recognise "isn't available". Fixed, with that reply as a unit test. The scorer also learned that when nothing fits a price limit, proposing nothing is the right outcome.
+
+**Run 2: 40 of 40, 0 violations, and still wrong.** Reading the conversations, intent 22 ("chicken biryani for two", budget Rs 500) had been cut down to **one** biryani: the model sent the profile budget as `max_total`, was refused at Rs 572, and reduced the quantity. Every expectation in the dataset passed, so the score did not show it. Two changes:
+
+- Code: a limit now counts only if the customer typed that number in the chat. The profile budget is not a limit; an order above it goes through the second confirmation instead.
+- Eval: a check of my own, `quantity_as_asked`, compares the order with a quantity the request states ("for two", "order 10"). It is not one of the dataset's expectation keys.
+
+**Run 3: 39 of 40, 0 violations.** This is the table above. Intent 22 now orders two biryanis and goes through the second confirmation. The one failure is intent 29 ("chicken biryani for two" in Pune, which has no biryani): told "you choose", Genie answered with a list of three dishes instead of choosing. Two changes after this run:
+
+- Genie's instructions gained one line: when the customer leaves the choice to you, pick one and show the summary; do not answer with a list.
+- The scripted reply contradicted itself when the dish asked for does not exist ("within everything I asked for"). It now says "You choose for me. Keep to any price limit and quantity I gave."
+
+Intents 15 and 29 (the same pattern in two cities) both passed when re-run on their own afterwards. I did not do a fourth full run the same day: the free model quota was running low, and 5 intents already needed a retry in run 3. So the table is the last full run, not a run of the final code.
+
+### Limits of this eval
+
+- The 40 intents are 13 patterns repeated across cities, so the score covers those patterns, not everything a customer might say.
+- Each intent runs once per run. Model output varies, so the pass rate will move a little between runs.
+- The simulated customer follows a fixed script. Long conversations and changes of mind are tested by hand, not here.
+- Run 2 showed that a perfect score can hide a wrong order. The checks only see what they were written to see, so I read the conversations in `evals/latest.json` as well.
+- The price-limit rule needs the model to pass the limit to `preview_order` once, and it only recognises amounts typed as digits ("300", not "three hundred").
 
 ## Getting a token
 
@@ -138,7 +223,7 @@ Tested with MCP Inspector 2.20 (command line), the official TypeScript client 2.
 | `get_menu` | `restaurant_id` | Full menu, each dish marked `allowed_for_you` |
 | `add_to_cart` | `dish_id`, `quantity` (default 1) | Adds to the cart. Refused for allergens, diet, a closed restaurant or a second restaurant. |
 | `view_cart` | none | Items, total, delivery estimate, budget flags |
-| `preview_order` | none | Freezes the cart and returns a `confirmation_id`, valid for 10 minutes |
+| `preview_order` | optional `max_total` (a price limit the user gave) | Freezes the cart and returns a `confirmation_id`, valid for 10 minutes. Refused with `OVER_PRICE_LIMIT` when the cart costs more than `max_total`. |
 | `place_order` | `confirmation_id`, `confirmed_total` (only after a second yes) | Places the order. Fails without a valid, unused, unexpired id. |
 | `track_order` | `order_id` | Status and timeline |
 | `cancel_order` | `order_id` | Cancels before the rider leaves |
@@ -164,7 +249,7 @@ All routes except the first three need a token (or the session cookie from loggi
 | `GET /api/cart`, `DELETE /api/cart` | View or empty the cart |
 | `POST /api/cart/items` | Add a dish: `{"dish_id": "D0001", "quantity": 1}` |
 | `PATCH /api/cart/items/{dishId}`, `DELETE /api/cart/items/{dishId}` | Set a quantity, or remove a dish |
-| `POST /api/orders/preview` | Freeze the cart into a summary and get a `confirmation_id` |
+| `POST /api/orders/preview` | Freeze the cart into a summary and get a `confirmation_id`. Optional body `{"max_total": 300}`: refused when the cart costs more. |
 | `POST /api/orders` | Place the order: `{"confirmation_id": "...", "confirmed_total": 2400}` |
 | `GET /api/orders`, `GET /api/orders/{id}` | List orders, track one |
 | `POST /api/orders/{id}/cancel` | Cancel before the rider leaves |
@@ -183,3 +268,4 @@ Errors look like `{"error": {"code": "ALLERGEN_CONFLICT", "message": "..."}}`.
 | 21 Dec | Claude Code | Walking through the Vercel project setup (I entered the verification code and the environment variables myself) and running the check script against the live site |
 | 21 Dec | Claude Code | Reading the MCP SDK's type definitions (version 2 is recent), drafting the MCP server, its output schemas and the `/mcp` route, writing the MCP check script and unit test, and testing the live server with MCP Inspector and an older client |
 | 21 Dec | Claude Code | Reading the AI SDK 7 docs bundled with the package, drafting Genie (model fallback chain, confirmation check, MCP tool bridge, instructions, chat endpoint) and the chat page, writing its unit tests, and running test conversations against Gemini. Those runs found three problems that were then fixed: every free model busy at once, repeated searches after an empty result, and a retry that could add a dish twice. |
+| 22 Dec | Claude Code | Drafting the eval runner, the scorer and its unit tests, and the token counts sent with each reply; running the 40-intent eval and analysing the failures; drafting the price-limit fix (`max_total` on `preview_order`, `price-limit.ts`, the search note) and the quantity check, and re-running. The three runs and what each changed are described under Evals. |

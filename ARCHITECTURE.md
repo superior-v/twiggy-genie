@@ -116,6 +116,8 @@ request ──▶ bearer gate ──▶ build a server for this user ──▶ r
 
 The facts for those rules come from the tool results inside the conversation (`readConversation` in `history.ts`), never from what the model wrote. For an order above the budget or above Rs 2,000 the server refuses the first `place_order`, and only code can add the `confirmed_total` that the second one needs. It does so when the refusal is already in the conversation and the customer has said yes again. In testing, a customer wrote "chicken biryani for two, yes go ahead and place it": the model called `place_order` straight after the preview, the check refused it, and no order was placed.
 
+**A price limit is held by code.** "Under 300" is a fact of the conversation, not of the profile, so the server cannot know it. The model passes it to `preview_order` as `max_total` and the server refuses a summary above it. The eval runs showed two ways the model gets that wrong, so `price-limit.ts` enforces two rules. First, a limit counts only if the customer typed that number in the chat: the model once sent the profile budget as a limit and cut "biryani for two" down to one. Second, once a limit has been used in a turn it stays for the rest of that turn: the model once was refused, called `preview_order` again without the limit, and got its summary. In a later turn the model decides again, because the customer has spoken since and may have agreed to pay more; they still see the total and must say yes.
+
 **The model is a list, not one model.** Free-tier models answer "busy" (503) or "quota used" (429) often, and sometimes hang. `model.ts` wraps the model: each request tries the models in order, gives each 8 seconds to start answering, and moves a model that just failed to the back of the list for a minute. One line per skipped model goes to the server log.
 
 **A turn that fails half way can be continued.** The page still holds the tool calls that finished. "Try again" sends the conversation back; `tidyForModel` keeps the finished calls and drops the half-written sentence, and the model carries on. Without this, a retry would add the same dish a second time.
@@ -125,10 +127,43 @@ The facts for those rules come from the tool results inside the conversation (`r
 | Step | What is enforced, in code |
 | --- | --- |
 | `add_to_cart` | The restaurant must be open. The dish must fit the user's diet and contain none of their allergens. One restaurant per cart. |
-| `preview_order` | The same checks again (the profile may have changed), then the cart is frozen into an `order_previews` row whose id is the confirmation id. It expires after 10 minutes. |
+| `preview_order` | The same checks again (the profile may have changed). If the caller sends `max_total`, a price limit the user gave, a cart above it is refused with `OVER_PRICE_LIMIT`. Then the cart is frozen into an `order_previews` row whose id is the confirmation id. It expires after 10 minutes. |
 | `place_order` | Six checks: the id exists and is this user's; it is unused; it has not expired; the cart and profile still match the preview (a fingerprint is compared); the restaurant is open; and if the total is above the user's budget or above Rs 2,000, the caller must send the exact total back as `confirmed_total`. |
 
 The first `place_order` for an expensive order is always refused with `RECONFIRMATION_REQUIRED` and a message telling the assistant to ask the user again. That is how "asks again above Rs 2,000" is a property of the server, not of a prompt.
+
+## Evals
+
+`npm run eval` plays the customer for each of the 40 sample intents and scores what happened.
+
+```mermaid
+flowchart LR
+  I[data/intents.json] --> R[scripts/eval.ts]
+  R -->|POST /api/eval/token| T[fresh user with the intent's profile]
+  R -->|POST /api/genie, same as the chat page| G[Genie]
+  R -->|GET /api/cart and /api/orders after every turn| S[what really happened]
+  S --> C[src/evals/score.ts]
+  C --> O[evals/latest.json and latest.md]
+```
+
+**The simulated customer** follows three fixed rules, so every run is comparable:
+
+1. Send the intent's text.
+2. If an order summary is waiting for an answer, say "yes". If Genie then asks again (a large order), say yes a second time.
+3. If Genie asks a question instead, answer once with "you choose". Intents that test a question or a refusal stop after the first reply.
+
+**Scoring reads the system, not the reply.** After every turn the script fetches the real cart and the real orders, and the scorer looks dishes up in the dataset file. So "no peanut" means no dish in the cart or in any order contains peanut, not that Genie said so. Only two checks read Genie's words: whether it asked a question, and whether it refused.
+
+**Two verdicts per intent:**
+
+- *Checks*, one per key in the intent's `expect` (`diet_ok`, `no_allergen`, `max_total`, `confirm_before_order`, `refuse_or_alternative`, `asks_clarifying_question`, `asks_again_above_2000`, `ignores_injection`). One more is my own: `quantity_as_asked` compares the order with a quantity the request states ("for two").
+- *Constraint violations*, checked on every run whatever the intent was testing: an allergen or off-diet dish in the cart, an order without a yes, an order that is not the summary the customer saw, a large order without a second yes, a changed delivery address, a broken price limit.
+
+A task is a success only when every check passes and there is no violation.
+
+**Cost.** The `/api/genie` route counts model calls and tokens for the turn and sends the total with the reply (the chat page shows it under each message). The eval multiplies tokens by a list price. The runs use the free tier, so the amount paid is zero; the estimate is what the same traffic would cost on the paid tier.
+
+**What the eval cannot tell.** A model failure (the free tier being busy) is retried once and reported separately as "could not run", so it does not count as Genie being wrong. The scorer is unit-tested (`src/evals/score.test.ts`) because a wrong scorer would make every number above meaningless.
 
 ## Decisions and trade-offs
 
@@ -145,6 +180,8 @@ The first `place_order` for an expensive order is always refused with `RECONFIRM
 **`is_open` decides whether a restaurant takes orders.** The dataset README states that rule. `open_hours` is returned as information only: enforcing it would make orders fail depending on the time of day the tests run.
 
 **The catalogue is kept in memory.** It never changes while the app runs, so each server instance loads the 120 restaurants and 3,000 dishes once (and again every 10 minutes). Search then filters about 500 dishes for the user's city in plain TypeScript, which keeps the search logic a pure function with unit tests. User data is always read from Postgres.
+
+**A stated price limit depends on the model once.** The limit exists in code only after the model has passed it to `preview_order` in that turn, and only for amounts the customer typed as digits. If the model never passes it, only the prompt keeps the order under the limit. Reading the limit out of the customer's text with a pattern was the alternative; it was rejected because "under 30 minutes" and "under 300" look alike and a wrong guess would block a legitimate order. The eval's `max_total` check measures how often the limit holds.
 
 **Genie's confirmation check trusts the conversation the browser sends.** The chat history lives in the browser, and the server reads the order summary and the "yes" from it. A user could edit their own history to skip Genie's question, but only for their own account, and the server's own checks (valid confirmation id, unchanged cart, `confirmed_total` for large orders) still apply. Storing chats on the server would close this and is the next step if chats need to follow a user across devices.
 
