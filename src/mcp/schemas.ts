@@ -160,3 +160,20 @@ export const PreferencesOutput = z.object({
   typical_spend: z.number().nullable().describe("The middle value of past order totals, in rupees."),
   usual_spice_level: z.number().nullable().describe("The middle spice level of dishes ordered, 0 to 5."),
 });
+
+export const SuggestionsOutput = z.object({
+  meal: z.object({ key: z.enum(["breakfast", "lunch", "snacks", "dinner", "late_night"]), label: z.string() }).describe("The meal time in India right now."),
+  local_time: z.string().describe("The time in India, for example 1:30 pm."),
+  suggestions: z.array(
+    z.object({
+      dish_id: z.string(),
+      name: z.string(),
+      restaurant_id: z.string(),
+      restaurant_name: z.string(),
+      price: z.number().describe("Rupees."),
+      rating: z.number(),
+      eta_minutes: z.number(),
+      suits_the_time: z.boolean().describe("False for a well-rated dish that fills the list when too few dishes suit the meal time."),
+    }),
+  ),
+});

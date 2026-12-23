@@ -269,6 +269,16 @@ async function main() {
   const afterCancel = await tool(regular, "get_preferences");
   check("a cancelled order is forgotten", afterCancel.data?.order_count === 1 && afterCancel.data?.usual === null, afterCancel.raw);
   check("another user's orders are not in my preferences", (await tool(other, "get_preferences")).data?.order_count === 0);
+
+  // ---------- suggestions for the time of day ----------
+  const ideas = await tool(regular, "get_suggestions");
+  const mealKeys = ["breakfast", "lunch", "snacks", "dinner", "late_night"];
+  check("get_suggestions names the meal time and offers dishes", ideas.ok && mealKeys.includes(ideas.data?.meal?.key) && ideas.data.suggestions.length > 0 && ideas.data.suggestions.length <= 3, ideas.raw);
+  check("every suggestion is within the user's budget", ideas.data?.suggestions?.every((s: any) => s.price <= 500 && /^D\d{4}$/.test(s.dish_id)), ideas.data?.suggestions);
+  await tool(regular, "clear_cart");
+  const ideaAdded = await tool(regular, "add_to_cart", { dish_id: ideas.data?.suggestions?.[0]?.dish_id, quantity: 1 });
+  check("a suggested dish can be added to the cart", ideaAdded.ok && ideaAdded.data?.item_count === 1, ideaAdded.raw);
+  await tool(regular, "clear_cart");
   await regular.close();
 
   await Promise.all([client.close(), other.close(), rich.close()]);

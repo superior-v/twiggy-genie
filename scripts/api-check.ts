@@ -214,6 +214,11 @@ async function main() {
   check("preferences come from the user's own orders", memory.status === 200 && memory.body.order_count === 1 && memory.body.last_order?.total === 2401 && memory.body.usual === null, memory.body);
   check("preferences need a login", (await call("GET", "/api/preferences")).status === 401);
 
+  // ---------- suggestions for the time of day ----------
+  const ideas = await call("GET", "/api/suggestions", { token: shellfish });
+  check("suggestions name the meal time and stay within the budget", ideas.status === 200 && typeof ideas.body.meal?.key === "string" && ideas.body.suggestions.length > 0 && ideas.body.suggestions.every((s: any) => s.price <= 500), ideas.body);
+  check("suggestions need a login", (await call("GET", "/api/suggestions")).status === 401);
+
   // ---------- live order tracking (server-sent events) ----------
   const liveId = bigPlaced.body.order_id;
   const events = `/api/orders/${liveId}/events`;
