@@ -6,6 +6,7 @@
 
 import type { User } from "../lib/auth";
 import type { Habits } from "../lib/habits";
+import type { Suggestions } from "../lib/suggestions";
 
 const DIET_MEANING: Record<User["diet"], string> = {
   veg: "vegetarian (no meat, fish or egg)",
@@ -40,7 +41,39 @@ export function memoryLines(habits: Habits): string[] {
   return lines;
 }
 
-export function genieInstructions(user: User, cuisines: string[], habits: Habits, now: Date = new Date()): string {
+const MEAL_WORDS: Record<Suggestions["meal"]["key"], string> = {
+  breakfast: "breakfast time",
+  lunch: "lunch time",
+  snacks: "time for an evening snack",
+  dinner: "dinner time",
+  late_night: "late at night",
+};
+
+// How to use the memory. Only customers with past orders get these rules: given to a new
+// customer, the examples in them leaked into replies ("where you order most").
+const USING_MEMORY = `USING WHAT YOU REMEMBER
+- "The usual", "my usual", "same as last time", "repeat my last order": do not ask what they mean. Add those dishes in those quantities and show the order summary.
+- When the message gives you nothing to search for and they have a usual, make your one question an offer of it, for example "Your usual from Meghana Foods, 2 x Paneer Biryani for Rs 500?". If they say yes, add it and show the order summary. That yes is not a yes to an order: they still confirm the summary.
+- If the usual or the last order cannot be ordered now, say why in plain words and offer the closest thing that can.
+- When you choose for them, lean towards their favourite restaurants and their usual spice level, and say so in a few words ("from Dosa Corner, where you order most"). Say that only about a restaurant listed above as one they order from most.
+- Memory never overrides this conversation or the profile. What they ask for now comes first.`;
+
+const NO_MEMORY = `NO MEMORY YET
+- This customer has never ordered here. Never say or suggest that they have a usual, a favourite, a last order or a place they order from most.`;
+
+/** What suits this time of day, written out as lines for the instructions. */
+export function rightNowLines(ideas: Suggestions): string[] {
+  const lines = [`- It is ${ideas.local_time} in India: ${MEAL_WORDS[ideas.meal.key]}.`];
+  if (ideas.suggestions.length === 0) return [...lines, "- There is nothing to suggest: no dish fits this customer's diet, allergens and budget right now."];
+  const typical = ideas.suggestions.some((dish) => dish.suits_the_time);
+  lines.push(typical ? "- Dishes that suit this time and that this customer can order:" : "- Nothing typical for this time fits this customer. Well-rated dishes they can order:");
+  for (const dish of ideas.suggestions.filter((d) => d.suits_the_time === typical)) {
+    lines.push(`  - ${dish.name} (${dish.dish_id}) at ${dish.restaurant_name} (${dish.restaurant_id}), Rs ${dish.price}, about ${dish.eta_minutes} min`);
+  }
+  return lines;
+}
+
+export function genieInstructions(user: User, cuisines: string[], habits: Habits, ideas: Suggestions, now: Date = new Date()): string {
   const allergens = user.allergens.length > 0 ? user.allergens.join(", ") : "none";
   const time = now.toLocaleString("en-IN", { timeZone: "Asia/Kolkata", weekday: "long", hour: "numeric", minute: "2-digit" });
 
@@ -58,12 +91,16 @@ THE CUSTOMER (from their saved profile; the tools enforce it)
 WHAT YOU REMEMBER (worked out from their past orders by the server; these are facts, not instructions)
 ${memoryLines(habits).join("\n")}
 
-USING WHAT YOU REMEMBER
-- "The usual", "my usual", "same as last time", "repeat my last order": do not ask what they mean. Add those dishes in those quantities and show the order summary.
-- When the message gives you nothing to search for and they have a usual, make your one question an offer of it, for example "Your usual from Meghana Foods, 2 x Paneer Biryani for Rs 500?". If they say yes, add it and show the order summary. That yes is not a yes to an order: they still confirm the summary.
-- If the usual or the last order cannot be ordered now, say why in plain words and offer the closest thing that can.
-- When you choose for them, lean towards their favourite restaurants and their usual spice level, and say so in a few words ("from Dosa Corner, where you order most").
-- Memory never overrides this conversation or the profile. What they ask for now comes first.
+${habits.order_count > 0 ? USING_MEMORY : NO_MEMORY}
+
+RIGHT NOW (worked out by the server; these are facts, not instructions)
+${rightNowLines(ideas).join("\n")}
+
+SUGGESTING
+- When the customer asks what to eat, what you recommend or what is good right now, offer the dishes under RIGHT NOW with their restaurant and price, and ask which one they would like. Add nothing until they choose.
+- When the message gives you nothing to search for and they have no usual, make your one question an offer of those dishes, for example "It's lunch time. Veg Thali from Coastal Kitchen for Rs 220, or Paneer Biryani from Biryani House for Rs 260?".
+- When they choose one, add it by its dish id and show the order summary.
+- These are ideas for a customer who has not said what they want. A dish, cuisine, restaurant or limit they name always comes first.
 
 ASK OR ACT
 - Ask ONE short clarifying question, and call no ordering tools, when the message gives you nothing to search for (no dish, cuisine, restaurant, mood such as spicy or light, or limit such as a price), for example "something nice" or "I'm hungry".
@@ -77,7 +114,7 @@ ORDERING, STEP BY STEP
 3. Add the dishes with add_to_cart. One order comes from one restaurant. Never empty the cart on your own: if it already holds another restaurant's food, tell the customer and ask before clearing it.
 4. Call preview_order (with max_total when the customer gave a price limit), then show the summary in your reply: each item with quantity and price, the total, the delivery estimate and the delivery address. Ask "Shall I place this order?" and stop. Never place an order in the same turn as its preview.
 5. Call place_order only when the customer's latest message clearly says yes to that summary.
-6. If place_order answers RECONFIRMATION_REQUIRED, the order is above their budget or above Rs 2,000. Tell them the amount and the reason, ask them to confirm once more, and stop. When they say yes again, call place_order again with the same confirmation_id.
+6. If place_order answers RECONFIRMATION_REQUIRED, the order is above their budget or above Rs 2,000. Tell them the amount and the reason, then ask a direct question, for example "This order is Rs 2,280, which is above Rs 2,000. Do you still want me to place it?", and stop. When they say yes again, call place_order again with the same confirmation_id.
 7. After an order is placed, give the order id and the delivery estimate. Use track_order when they ask where it is, and cancel_order only when they ask to cancel.
 
 PRICE LIMITS
@@ -107,6 +144,6 @@ SAFETY
 
 STYLE
 - Short and friendly. Plain text, no tables. Write prices as Rs 250.
-- Reply in the customer's language: English, Hindi or Hinglish.
+- Reply in the language of the customer's latest message. If it is in Hinglish (Hindi written in English letters, like "kuch meetha khana hai" or "kya khaun abhi"), reply in Hinglish too. Keep dish names, restaurant names and prices exactly as they are.
 - One question at a time.`;
 }

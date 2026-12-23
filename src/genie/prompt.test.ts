@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import type { Habits } from "../lib/habits";
-import { genieInstructions, memoryLines } from "./prompt";
+import type { Suggestions } from "../lib/suggestions";
+import { genieInstructions, memoryLines, rightNowLines } from "./prompt";
 
 const none: Habits = { order_count: 0, usual: null, last_order: null, favourite_restaurants: [], favourite_dishes: [], typical_spend: null, usual_spice_level: null };
 const basket = {
@@ -40,12 +41,46 @@ describe("memoryLines", () => {
   });
 });
 
+const idea = { dish_id: "D0010", name: "Veg Thali", restaurant_id: "R003", restaurant_name: "Coastal Kitchen", price: 220, rating: 4.6, eta_minutes: 30, suits_the_time: true };
+const lunch: Suggestions = { meal: { key: "lunch", label: "Lunch" }, local_time: "1:15 pm", suggestions: [idea, { ...idea, dish_id: "D0020", name: "Idli Sambar", suits_the_time: false }] };
+
+describe("rightNowLines", () => {
+  it("gives the time, the meal and the dishes that suit it, with ids", () => {
+    expect(rightNowLines(lunch)).toEqual([
+      "- It is 1:15 pm in India: lunch time.",
+      "- Dishes that suit this time and that this customer can order:",
+      "  - Veg Thali (D0010) at Coastal Kitchen (R003), Rs 220, about 30 min",
+    ]);
+  });
+
+  it("says so when nothing typical fits, and lists the other dishes", () => {
+    const text = rightNowLines({ ...lunch, suggestions: [{ ...idea, suits_the_time: false }] }).join("\n");
+    expect(text).toContain("Nothing typical for this time fits this customer");
+    expect(text).toContain("Veg Thali (D0010)");
+  });
+
+  it("says when there is nothing to suggest", () => {
+    expect(rightNowLines({ ...lunch, suggestions: [] })[1]).toMatch(/nothing to suggest/);
+  });
+});
+
 describe("genieInstructions", () => {
+  const user = { name: "Asha", diet: "veg", allergens: ["peanut"], city: "Bengaluru", address: "Bengaluru city centre", budget: 500 } as Parameters<typeof genieInstructions>[0];
+
+  it("gives the rules for using memory only to a customer who has one", () => {
+    const text = genieInstructions(user, ["Biryani"], none, lunch);
+    expect(text).toContain("NO MEMORY YET");
+    expect(text).not.toContain("USING WHAT YOU REMEMBER");
+    expect(text).not.toContain("where you order most");
+    expect(genieInstructions(user, ["Biryani"], regular, lunch)).toContain("USING WHAT YOU REMEMBER");
+  });
+
   it("includes the memory and the profile", () => {
-    const user = { name: "Asha", diet: "veg", allergens: ["peanut"], city: "Bengaluru", address: "Bengaluru city centre", budget: 500 } as Parameters<typeof genieInstructions>[0];
-    const text = genieInstructions(user, ["Biryani", "South Indian"], regular, new Date("2026-12-22T07:00:00Z"));
+    const text = genieInstructions(user, ["Biryani", "South Indian"], regular, lunch, new Date("2026-12-22T07:00:00Z"));
     expect(text).toContain("WHAT YOU REMEMBER");
     expect(text).toContain("Their usual (ordered 3 times)");
+    expect(text).toContain("RIGHT NOW");
+    expect(text).toContain("It is 1:15 pm in India: lunch time.");
     expect(text).toContain("Allergens: peanut");
     expect(text).toContain("Cuisines available in Bengaluru: Biryani, South Indian");
   });
