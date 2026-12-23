@@ -8,9 +8,12 @@ import { useEffect, useState } from "react";
 
 import { api, type Profile } from "@/lib/api-client";
 
+import { Wordmark } from "./brand";
+
 export function SiteHeader() {
   const pathname = usePathname();
-  const [name, setName] = useState<string | null>(null);
+  // undefined: not asked yet. null: nobody is signed in. Otherwise: their name.
+  const [name, setName] = useState<string | null | undefined>(undefined);
 
   // Re-check on every page change, so the bar updates after login and logout.
   useEffect(() => {
@@ -24,20 +27,31 @@ export function SiteHeader() {
   }, [pathname]);
 
   return (
-    <header className="border-b border-stone-200 bg-white">
-      <div className="mx-auto flex h-14 w-full max-w-5xl items-center justify-between px-4">
-        <Link href="/" className="flex items-center gap-2 font-semibold tracking-tight">
-          <span className="grid h-8 w-8 place-items-center rounded-lg bg-orange-600 text-white">T</span>
-          Twiggy Genie
+    <header className="sticky top-0 z-30 border-b border-stone-200 bg-white">
+      <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
+        <Link href="/" aria-label="Twiggy Genie, home">
+          <Wordmark />
         </Link>
+
+        {/* Until we know who is signed in the links stay empty, so the wrong ones never flash. */}
         <nav className="flex items-center gap-2 text-sm">
-          {name ? (
+          {name === undefined ? null : name ? (
             <>
-              <Link href="/genie" className="btn btn-primary">
-                Ask Genie
-              </Link>
-              <Link href="/profile" className="btn btn-quiet">
-                {name}
+              {pathname !== "/genie" && (
+                <Link href="/genie" className="btn btn-primary">
+                  Ask Genie
+                </Link>
+              )}
+              <Link
+                href="/profile"
+                className="flex items-center gap-2 rounded-full border border-stone-300 bg-white p-1 font-medium text-stone-900 transition-colors hover:border-stone-900 sm:pr-3.5"
+                title="Your profile"
+              >
+                <span className="grid h-8 w-8 place-items-center rounded-full bg-stone-900 text-xs font-semibold text-white">
+                  {name.trim().charAt(0).toUpperCase()}
+                </span>
+                <span className="hidden sm:inline">{name.split(" ")[0]}</span>
+                <span className="sr-only sm:hidden">Your profile</span>
               </Link>
             </>
           ) : (
