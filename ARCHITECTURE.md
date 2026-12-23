@@ -137,6 +137,25 @@ Genie remembers what a customer orders, and nothing is stored to make that happe
 - **Memory is a suggestion, never a shortcut.** "My usual" only saves the search. The dishes still go through `add_to_cart`, the summary through `preview_order`, and `place_order` through the same confirmation check, so a remembered order needs the same yes as any other.
 - **In the instructions, not a tool call.** The memory is rebuilt on every request and written into Genie's instructions, so "I'm hungry" can be answered with an offer in one model call. Genie is not given `get_preferences` or `get_profile` as tools: both are already in its instructions, and the first test run showed it spending a model call to fetch what it already had.
 
+### Live order tracking
+
+The order card in the chat is pushed to; it does not poll.
+
+```
+ order card (EventSource)          GET /api/orders/{id}/events          src/lib/order-events.ts
+ ─────────────────────────►  one reply that stays open (SSE)  ◄──  orderEvents(): read the order, send it if the
+   "order" event: redraw     event: order                           status changed, sleep until the next change
+   finished: close           data: {...the same JSON as track_order...}   is due, repeat until delivered or cancelled
+```
+
+- **The server sleeps until the next change, because it knows when that is.** Status is a function of the clock, so the timeline says exactly when the order will be accepted, leave and arrive. `waitBeforeNextLook` returns the time until the next change.
+- **A cancellation is the one thing the clock cannot predict.** While the order can still be cancelled (until the rider leaves), the stream reads the order every 4 seconds. After that it only wakes for the delivery and for a keep-alive comment every 15 seconds.
+- **Measured locally:** an update reaches the card 0.5 to 0.9 seconds after it is due; most of that is the database read from a laptop in India to Singapore.
+- **One connection has a time limit.** The host allows 300 seconds per request, so the stream ends itself at 280 seconds and the browser's EventSource reconnects by itself (the first line of the stream, `retry: 2000`, sets the wait). A reconnect is sent the current order again, so nothing is missed.
+- **When the reader goes away, the server stops.** The route aborts the event generator from both the request's abort signal and the stream's `cancel`. In a local test, reads stopped as soon as the connection was dropped.
+- **Plan B.** If the server refuses the stream, or nothing arrives in the first 8 seconds (a proxy holding the stream back), the card closes it and asks `GET /api/orders/{id}` every 3 seconds instead.
+- **The timing is a generator with the clock passed in**, so the unit tests run a two-minute delivery in no time and check the order of events, the cancellation and the 280-second cut-off.
+
 ## The ordering flow and its guardrails
 
 | Step | What is enforced, in code |
@@ -213,6 +232,8 @@ A task is a success only when every check passes and there is no violation.
 **Neon's HTTP driver, not a connection pool.** Each query is one HTTPS request, so there are no connections to exhaust on serverless. The trade-off is no interactive transactions; placing an order uses `db.batch`, which runs its statements as one transaction.
 
 **The functions run in Singapore (`vercel.json`), the same region as the database.** Every request makes one to three database calls, so keeping the two together matters more than being close to any one user.
+
+**Order updates use server-sent events, not WebSockets.** Updates only flow one way, from server to browser. SSE is a normal HTTP reply, so it works on serverless hosting, goes through the same login check as every other route, and reconnects by itself. A WebSocket would need a server that holds connections, which this hosting does not offer. The cost: one function stays busy for up to 280 seconds per order being watched, and there is no pub/sub, so a cancellation is found by re-reading the order, not by being told.
 
 **Memory is derived, not stored.** There is no preferences table. The habits are computed from the orders on each request (two queries, at most 50 orders). It can never disagree with the order history, a cancelled order is forgotten at once, and there is no second copy of personal data to keep in step or delete. The cost is that it only knows what orders can show: it does not remember things said in chat ("I don't like coriander").
 

@@ -24,7 +24,7 @@ Accounts, profiles, the commerce API, the MCP server, Genie and the evals are do
 | M6 Evals | Done: `npm run eval` runs all 40 sample intents end to end and reports task success, constraint violations, tool calls, latency and cost. Latest full run: 39 of 40 tasks, 0 constraint violations. See [Evals](#evals) for the three runs and what each one changed. |
 | G1 Streaming and tool-call trace | Live: replies stream, and each tool call shows as a readable line that opens to its exact input and output |
 | G2 Preference memory | Live: Genie offers "your usual from ...?", and "my usual" or "same as last time" goes straight to an order summary. Worked out from past orders each time; nothing extra is stored. Also an MCP tool, `get_preferences`. |
-| G3 Live order tracking | Partly: the order card in the chat follows the order by asking the server every 3 seconds. Pushing updates (SSE) is not built. |
+| G3 Live order tracking | Live: the server pushes each status change to the order card in the chat over server-sent events (`GET /api/orders/{id}/events`). A cancellation shows within about 4 seconds. If the stream cannot be used, the card falls back to asking every 3 seconds. |
 
 ## Test logins
 
@@ -62,8 +62,8 @@ npm run dev                  # http://localhost:3000
 
 | Command | What it does |
 | --- | --- |
-| `npm test` | 109 unit tests: the rules, the search logic checked against the dataset, the memory summary, the MCP tool list, Genie's confirmation and price-limit checks and its memory text, and the eval scorer |
-| `npm run check:api` | 55 end-to-end checks against a running server. Add `-- https://twiggy-genie-blond-nine.vercel.app` to check the live site. |
+| `npm test` | 123 unit tests: the rules, the search logic checked against the dataset, the memory summary, the order event stream, the MCP tool list, Genie's confirmation and price-limit checks and its memory text, and the eval scorer |
+| `npm run check:api` | 62 end-to-end checks against a running server. Add `-- https://twiggy-genie-blond-nine.vercel.app` to check the live site. |
 | `npm run check:mcp` | 62 end-to-end checks of the MCP server, using the official MCP client. Takes the same optional URL. |
 | `npm run genie -- "message" "next message"` | Talk to Genie from the terminal as a fresh test user. Needs a running server and `GEMINI_API_KEY`. |
 | `npm run eval` | Run the 40 sample intents through Genie and score them. Needs a running server and `GEMINI_API_KEY`. Takes about 10 minutes. |
@@ -82,6 +82,7 @@ Genie is the chat at `/genie` (log in first). Tell it what you want in English o
 - **Asks before it orders, in code.** `place_order` goes through a check (`src/genie/confirmation.ts`) that refuses unless the order summary was already on screen and your latest message is a clear yes. An order above your budget or above Rs 2,000 needs a second yes.
 - **Keeps to a price limit, in code.** "Under 300" is passed to `preview_order`, which refuses a summary above it. Genie's code (`src/genie/price-limit.ts`) accepts a limit only if you typed that number, and then keeps it for the rest of the turn, so the model cannot invent one or drop one.
 - **Remembers what you order.** With past orders, a vague request gets "Your usual from Chaat Hub 1, 1 x Masala Dosa for Rs 343?", and "my usual" or "same as last time" goes straight to the order summary. The memory is worked out from your orders on every request (`src/lib/habits.ts`); a basket becomes "the usual" once it has been ordered twice. If the usual can no longer be ordered (the restaurant closed, or your allergens changed), Genie is told why. Remembering never skips the yes: the summary and the confirmation check are the same as for any order.
+- **Follows your order live.** After you say yes, the order card in the chat moves from Placed to Delivered by itself. The server pushes each change down one open connection (server-sent events); the page does not keep asking. The simulator is fast on purpose, so a typical order is delivered in about two minutes.
 - **Shows its work.** Every tool call appears as a readable line ("Searched up to ₹300, within 30 min: 5 restaurants"). Click it to see exactly what was sent and what came back. Under each reply is the number of model calls and tokens it took.
 - **Model:** Gemini on the free tier, through the AI SDK. Free models are often busy, so each request goes down a list of five models and skips any that fails or does not start answering within 8 seconds. Set `GENIE_MODELS` to change the list.
 - **If a reply fails half way**, "Try again" continues the turn from the tool calls that had finished. It does not repeat them.
@@ -94,7 +95,7 @@ npm run genie -- --profile '{"diet":"veg","allergens":["peanut"],"city":"Pune","
 npm run genie -- --base https://twiggy-genie-blond-nine.vercel.app "something nice"
 ```
 
-Known limits: when every model on the list is busy, Genie says so and you have to try again. The chat history is kept in your browser, not on the server. The order card follows an order by asking the server every 3 seconds; nothing is pushed.
+Known limits: when every model on the list is busy, Genie says so and you have to try again. The chat history is kept in your browser, not on the server. Order updates are pushed only to the order card: Genie itself does not speak when an order moves, so the conversation the model sees stays as you left it.
 
 ## Evals
 
@@ -270,6 +271,7 @@ All routes except the first three need a token (or the session cookie from loggi
 | `POST /api/orders/preview` | Freeze the cart into a summary and get a `confirmation_id`. Optional body `{"max_total": 300}`: refused when the cart costs more. |
 | `POST /api/orders` | Place the order: `{"confirmation_id": "...", "confirmed_total": 2400}` |
 | `GET /api/orders`, `GET /api/orders/{id}` | List orders, track one |
+| `GET /api/orders/{id}/events` | Follow one order live: a `text/event-stream` reply that sends an `order` event now and at every status change, and ends when the order is delivered or cancelled |
 | `POST /api/orders/{id}/cancel` | Cancel before the rider leaves |
 
 Errors look like `{"error": {"code": "ALLERGEN_CONFLICT", "message": "..."}}`.
@@ -288,3 +290,4 @@ Errors look like `{"error": {"code": "ALLERGEN_CONFLICT", "message": "..."}}`.
 | 21 Dec | Claude Code | Reading the AI SDK 7 docs bundled with the package, drafting Genie (model fallback chain, confirmation check, MCP tool bridge, instructions, chat endpoint) and the chat page, writing its unit tests, and running test conversations against Gemini. Those runs found three problems that were then fixed: every free model busy at once, repeated searches after an empty result, and a retry that could add a dish twice. |
 | 22 Dec | Claude Code | Drafting the eval runner, the scorer and its unit tests, and the token counts sent with each reply; running the 40-intent eval and analysing the failures; drafting the price-limit fix (`max_total` on `preview_order`, `price-limit.ts`, the search note) and the quantity check, and re-running. The three runs and what each changed are described under Evals. |
 | 22 Dec | Claude Code | Drafting preference memory: the summary of past orders and its unit tests, the `get_preferences` tool and route, the memory section of Genie's instructions, the "Your usual" card on the chat page, and the demo-account seed script; testing it in scripted conversations and in the browser |
+| 23 Dec | Claude Code | Drafting live order tracking: the event timing and its unit tests, the server-sent events route, the order card that listens to it and its fallback, and the stream checks in `check:api`; testing the card in a headless browser and measuring how late updates arrive |
