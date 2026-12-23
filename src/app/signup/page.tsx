@@ -42,54 +42,58 @@ export default function SignupPage() {
   }
 
   return (
-    <div className="mx-auto max-w-xl">
-      <form onSubmit={submit} className="card flex flex-col gap-5">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Create your account</h1>
-          <p className="mt-1 text-sm text-stone-600">
-            Your food preferences are saved once and applied to every order.
-          </p>
-        </div>
+    <div className="mx-auto flex max-w-xl flex-col gap-5 sm:pt-4">
+      <div>
+        <h1 className="text-2xl font-bold tracking-tight">Create your account</h1>
+        <p className="mt-1 text-sm text-stone-600">Set your food rules once. They are applied to every order.</p>
+      </div>
 
-        <label className="field">
-          <span>Name</span>
-          <input type="text" required maxLength={80} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />
-        </label>
-        <div className="grid gap-4 sm:grid-cols-2">
+      <form onSubmit={submit} className="card flex flex-col gap-6">
+        <section className="flex flex-col gap-4">
+          <h2 className="text-base font-bold">Your account</h2>
           <label className="field">
-            <span>Email</span>
-            <input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+            <span>Name</span>
+            <input type="text" required maxLength={80} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />
           </label>
-          <label className="field">
-            <span>Password (8+ characters)</span>
-            <input
-              type="password"
-              required
-              minLength={8}
-              autoComplete="new-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-          </label>
-        </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label className="field">
+              <span>Email</span>
+              <input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+            </label>
+            <label className="field">
+              <span>Password (8+ characters)</span>
+              <input
+                type="password"
+                required
+                minLength={8}
+                autoComplete="new-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+            </label>
+          </div>
+        </section>
 
-        <ProfileFields value={profile} onChange={setProfile} />
+        <section className="flex flex-col gap-4 border-t border-stone-200 pt-6">
+          <h2 className="text-base font-bold">Your food rules</h2>
+          <ProfileFields value={profile} onChange={setProfile} />
+        </section>
 
         {error && (
           <p role="alert" className="notice-error">
             {error}
           </p>
         )}
-        <button type="submit" className="btn btn-primary" disabled={busy}>
+        <button type="submit" className="btn btn-primary btn-lg" disabled={busy}>
           {busy ? "Creating account…" : "Create account"}
         </button>
-        <p className="text-sm text-stone-600">
-          Already have an account?{" "}
-          <Link href="/login" className="font-medium text-orange-700 underline">
-            Log in
-          </Link>
-        </p>
       </form>
+      <p className="text-sm text-stone-600">
+        Already have an account?{" "}
+        <Link href="/login" className="font-semibold text-stone-900 underline underline-offset-2">
+          Log in
+        </Link>
+      </p>
     </div>
   );
 }

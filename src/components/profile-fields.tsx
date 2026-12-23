@@ -5,6 +5,8 @@
 import { CITIES } from "@/lib/cities";
 import { KNOWN_ALLERGENS } from "@/lib/rules";
 
+import { DietMark } from "./diet-mark";
+
 export type ProfileValues = {
   diet: string;
   allergens: string[];
@@ -14,10 +16,10 @@ export type ProfileValues = {
 };
 
 const DIET_OPTIONS = [
-  { value: "veg", label: "Vegetarian" },
-  { value: "jain", label: "Jain" },
-  { value: "eggetarian", label: "Eggetarian (veg + egg)" },
-  { value: "nonveg", label: "Non-vegetarian" },
+  { value: "veg", label: "Vegetarian", hint: "No meat, fish or egg" },
+  { value: "jain", label: "Jain", hint: "Only Jain-friendly dishes" },
+  { value: "eggetarian", label: "Eggetarian", hint: "Vegetarian plus egg" },
+  { value: "nonveg", label: "Non-vegetarian", hint: "Everything" },
 ];
 
 const ALLERGEN_LABELS: Record<string, string> = {
@@ -47,28 +49,36 @@ export function ProfileFields({
 
   return (
     <>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <label className="field">
-          <span>Diet</span>
-          <select value={value.diet} onChange={(e) => onChange({ ...value, diet: e.target.value })}>
-            {DIET_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="field">
-          <span>City</span>
-          <select value={value.city} onChange={(e) => onChange({ ...value, city: e.target.value })}>
-            {CITIES.map((city) => (
-              <option key={city} value={city}>
-                {city}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
+      <fieldset>
+        <legend className="mb-2 text-sm font-medium text-stone-700">Diet</legend>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {DIET_OPTIONS.map((option) => {
+            const chosen = value.diet === option.value;
+            return (
+              <label
+                key={option.value}
+                className={`flex cursor-pointer flex-col gap-1 rounded-lg border p-3 transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-stone-900 ${
+                  chosen ? "border-stone-900 ring-1 ring-stone-900" : "border-stone-300 hover:border-stone-900"
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="diet"
+                  className="sr-only"
+                  value={option.value}
+                  checked={chosen}
+                  onChange={() => onChange({ ...value, diet: option.value })}
+                />
+                <span className="flex items-center gap-2 text-sm font-semibold text-stone-900">
+                  <DietMark kind={option.value} />
+                  {option.label}
+                </span>
+                <span className="text-xs text-stone-500">{option.hint}</span>
+              </label>
+            );
+          })}
+        </div>
+      </fieldset>
 
       <fieldset>
         <legend className="mb-2 text-sm font-medium text-stone-700">Allergens to avoid</legend>
@@ -93,7 +103,17 @@ export function ProfileFields({
         </p>
       </fieldset>
 
-      <div className="grid gap-4 sm:grid-cols-[1fr_10rem]">
+      <div className="grid gap-4 sm:grid-cols-[10rem_1fr]">
+        <label className="field">
+          <span>City</span>
+          <select value={value.city} onChange={(e) => onChange({ ...value, city: e.target.value })}>
+            {CITIES.map((city) => (
+              <option key={city} value={city}>
+                {city}
+              </option>
+            ))}
+          </select>
+        </label>
         <label className="field">
           <span>Delivery address</span>
           <input
@@ -104,18 +124,20 @@ export function ProfileFields({
             onChange={(e) => onChange({ ...value, address: e.target.value })}
           />
         </label>
-        <label className="field">
-          <span>Usual budget (₹)</span>
-          <input
-            type="number"
-            min={1}
-            max={100000}
-            required
-            value={value.budget}
-            onChange={(e) => onChange({ ...value, budget: Number(e.target.value) })}
-          />
-        </label>
       </div>
+
+      <label className="field sm:max-w-xs">
+        <span>Usual budget for one order (₹)</span>
+        <input
+          type="number"
+          min={1}
+          max={100000}
+          required
+          value={value.budget}
+          onChange={(e) => onChange({ ...value, budget: Number(e.target.value) })}
+        />
+        <span className="text-xs font-normal text-stone-500">An order above this needs a second yes.</span>
+      </label>
     </>
   );
 }

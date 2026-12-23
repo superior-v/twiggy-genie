@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { api } from "@/lib/api-client";
+import { REPO_URL } from "@/lib/site";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -30,9 +31,9 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="mx-auto max-w-md">
+    <div className="mx-auto flex max-w-sm flex-col gap-5 sm:pt-10">
+      <h1 className="text-2xl font-bold tracking-tight">Log in</h1>
       <form onSubmit={submit} className="card flex flex-col gap-4">
-        <h1 className="text-2xl font-semibold tracking-tight">Log in</h1>
         <label className="field">
           <span>Email</span>
           <input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
@@ -52,16 +53,21 @@ export default function LoginPage() {
             {error}
           </p>
         )}
-        <button type="submit" className="btn btn-primary" disabled={busy}>
+        <button type="submit" className="btn btn-primary btn-lg" disabled={busy}>
           {busy ? "Logging in…" : "Log in"}
         </button>
-        <p className="text-sm text-stone-600">
-          New here?{" "}
-          <Link href="/signup" className="font-medium text-orange-700 underline">
-            Create an account
-          </Link>
-        </p>
       </form>
+      <p className="text-sm text-stone-600">
+        New here?{" "}
+        <Link href="/signup" className="font-semibold text-stone-900 underline underline-offset-2">
+          Create an account
+        </Link>
+        . Just looking around? The README has three{" "}
+        <a href={`${REPO_URL}#test-logins`} className="font-semibold text-stone-900 underline underline-offset-2">
+          test logins
+        </a>
+        , two of them with past orders.
+      </p>
     </div>
   );
 }

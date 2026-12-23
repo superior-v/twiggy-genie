@@ -16,6 +16,7 @@ export default function ProfilePage() {
   const [notice, setNotice] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [token, setToken] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
 
   function show(loaded: Profile) {
     setUser(loaded);
@@ -58,8 +59,18 @@ export default function ProfilePage() {
 
   async function createToken() {
     const result = await api<{ token: string }>("/api/tokens", { method: "POST" });
-    if (result.ok) setToken(result.data.token);
-    else setNotice({ kind: "error", text: result.message });
+    if (result.ok) {
+      setToken(result.data.token);
+      setCopied(false);
+    } else {
+      setNotice({ kind: "error", text: result.message });
+    }
+  }
+
+  async function copyToken() {
+    if (!token) return;
+    await navigator.clipboard.writeText(token);
+    setCopied(true);
   }
 
   async function logout() {
@@ -72,11 +83,16 @@ export default function ProfilePage() {
   }
 
   return (
-    <div className="mx-auto flex max-w-xl flex-col gap-6">
+    <div className="mx-auto flex max-w-2xl flex-col gap-5">
+      <div>
+        <h1 className="text-2xl font-bold tracking-tight">Your profile</h1>
+        <p className="mt-1 truncate text-sm text-stone-600">{user.email}</p>
+      </div>
+
       <form onSubmit={save} className="card flex flex-col gap-5">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Your profile</h1>
-          <p className="mt-1 text-sm text-stone-600">{user.email}</p>
+          <h2 className="text-base font-bold">Your food rules</h2>
+          <p className="mt-1 text-sm text-stone-600">Checked by the server on every order, whoever places it.</p>
         </div>
         <label className="field">
           <span>Name</span>
@@ -88,21 +104,36 @@ export default function ProfilePage() {
             {notice.text}
           </p>
         )}
-        <button type="submit" className="btn btn-primary" disabled={busy}>
+        <button type="submit" className="btn btn-primary self-start" disabled={busy}>
           {busy ? "Saving…" : "Save changes"}
         </button>
       </form>
 
-      <section className="card flex flex-col gap-3">
-        <h2 className="text-lg font-semibold">Connect an AI assistant</h2>
-        <p className="text-sm text-stone-600">
-          An API token lets an MCP client (Claude Desktop, Cursor, MCP Inspector) order for you. It carries your
-          profile, so the same diet, allergen and budget rules apply. It is shown once.
-        </p>
+      <section className="card flex flex-col gap-4">
+        <div>
+          <h2 className="text-base font-bold">Connect an AI assistant</h2>
+          <p className="mt-1 text-sm text-stone-600">
+            An API token lets an MCP client (Claude Desktop, Cursor, MCP Inspector) order for you. It carries your
+            profile, so the same diet, allergen and budget rules apply.
+          </p>
+        </div>
+
+        <dl className="text-sm">
+          <dt className="text-stone-500">MCP server address</dt>
+          <dd className="mt-0.5 font-mono break-all">{window.location.origin}/mcp</dd>
+        </dl>
+
         {token ? (
           <div className="flex flex-col gap-2">
-            <code className="rounded-lg bg-stone-100 px-3 py-2 font-mono text-sm break-all">{token}</code>
-            <p className="text-xs text-stone-500">Copy it now. Send it as: Authorization: Bearer &lt;token&gt;</p>
+            <div className="flex items-stretch gap-2">
+              <code className="min-w-0 flex-1 rounded-lg bg-stone-950 px-3 py-2.5 font-mono text-sm break-all text-stone-100">{token}</code>
+              <button type="button" className="btn btn-quiet h-auto" onClick={copyToken}>
+                {copied ? "Copied" : "Copy"}
+              </button>
+            </div>
+            <p className="text-xs text-stone-500">
+              Shown once, so copy it now. Send it as: <code className="font-mono">Authorization: Bearer &lt;token&gt;</code>
+            </p>
           </div>
         ) : (
           <button type="button" className="btn btn-quiet self-start" onClick={createToken}>
