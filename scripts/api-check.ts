@@ -48,6 +48,40 @@ async function call(method: string, path: string, opts: { token?: string; cookie
   return { status: response.status, body, cookie: response.headers.get("set-cookie")?.split(";")[0] ?? null };
 }
 
+/**
+ * Open an order's live event stream (server-sent events) and read its "order"
+ * events one at a time. next() answers with the order, or "END" when the server
+ * closes the stream, or "TIMEOUT" when nothing came in time.
+ */
+async function follow(path: string, token: string) {
+  const stop = new AbortController();
+  const response = await fetch(BASE + path, { headers: { authorization: `Bearer ${token}` }, signal: stop.signal });
+  const reader = response.body!.pipeThrough(new TextDecoderStream()).getReader();
+  let buffer = "";
+  let reading: ReturnType<typeof reader.read> | null = null; // a read that has not answered yet is kept, so no text is lost
+
+  async function next(withinMs: number): Promise<any> {
+    const deadline = Date.now() + withinMs;
+    while (true) {
+      const end = buffer.indexOf("\n\n"); // a blank line ends each message
+      if (end >= 0) {
+        const message = buffer.slice(0, end);
+        buffer = buffer.slice(end + 2);
+        if (message.startsWith("event: order\n")) return JSON.parse(message.split("\ndata: ")[1]);
+        continue; // the retry line or a keep-alive comment
+      }
+      reading ??= reader.read();
+      const timeout = new Promise<"TIMEOUT">((resolve) => setTimeout(() => resolve("TIMEOUT"), Math.max(0, deadline - Date.now())));
+      const chunk = await Promise.race([reading, timeout]);
+      if (chunk === "TIMEOUT") return "TIMEOUT";
+      reading = null;
+      if (chunk.done) return "END";
+      buffer += chunk.value;
+    }
+  }
+  return { response, next, close: () => stop.abort() };
+}
+
 async function evalToken(profile: Record<string, unknown>): Promise<string> {
   const reply = await call("POST", "/api/eval/token", { body: profile });
   if (reply.status !== 201 || typeof reply.body?.token !== "string") {
@@ -179,6 +213,26 @@ async function main() {
   const memory = await call("GET", "/api/preferences", { token: rich });
   check("preferences come from the user's own orders", memory.status === 200 && memory.body.order_count === 1 && memory.body.last_order?.total === 2401 && memory.body.usual === null, memory.body);
   check("preferences need a login", (await call("GET", "/api/preferences")).status === 401);
+
+  // ---------- live order tracking (server-sent events) ----------
+  const liveId = bigPlaced.body.order_id;
+  const events = `/api/orders/${liveId}/events`;
+  check("the event stream needs a login", (await call("GET", events)).status === 401);
+  check("another user cannot follow this order", (await call("GET", events, { token: veg })).status === 404);
+  const live = await follow(events, rich);
+  check("the stream opens as text/event-stream", live.response.status === 200 && (live.response.headers.get("content-type") ?? "").startsWith("text/event-stream"), live.response.headers.get("content-type"));
+  const first = await live.next(5_000);
+  check("it sends the order at once", first?.order_id === liveId && first.status === "PLACED" && first.timeline?.length === 5, first);
+  const acceptedDue = new Date(bigPlaced.body.timeline[1].at).getTime();
+  const second = await live.next(acceptedDue - Date.now() + 5_000);
+  const late = Date.now() - acceptedDue;
+  check("the next status is pushed when it is due, without asking", second?.status === "ACCEPTED", second);
+  console.log(`        (ACCEPTED arrived ${late} ms after it was due, by this computer's clock)`);
+  await call("POST", `/api/orders/${liveId}/cancel`, { token: rich });
+  const third = await live.next(8_000);
+  check("a cancellation is pushed within a few seconds", third?.status === "CANCELLED", third);
+  check("the server then ends the stream", (await live.next(5_000)) === "END");
+  live.close();
 
   // ---------- sign-up, login, logout ----------
   const email = `check-${Date.now()}@example.com`;
