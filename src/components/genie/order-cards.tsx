@@ -1,7 +1,7 @@
 "use client";
 
 // The cards Genie's tool results turn into: the order summary that waits for
-// a yes, and the tracker that follows a placed order.
+// a yes, and the tracker that follows a placed order live.
 
 import { useEffect, useState } from "react";
 
@@ -91,21 +91,73 @@ const STAGES: { status: OrderStatus; label: string }[] = [
 ];
 
 const FINISHED: OrderStatus[] = ["DELIVERED", "CANCELLED"];
-const CHECK_EVERY_MS = 3000;
+const FALLBACK_CHECK_MS = 3000;
+const FIRST_EVENT_MS = 8000;
 
-/** Follows one order until it is delivered or cancelled, by asking the server every few seconds. */
-export function OrderTracker({ initial }: { initial: Order }) {
+const HAPPENING_NOW: Record<OrderStatus, string> = {
+  PLACED: "Sent to the restaurant. Waiting for them to accept.",
+  ACCEPTED: "The restaurant has accepted your order.",
+  PREPARING: "Your food is being prepared.",
+  OUT_FOR_DELIVERY: "The rider is on the way.",
+  DELIVERED: "Delivered. Enjoy your meal!",
+  CANCELLED: "This order was cancelled.",
+};
+
+/**
+ * Follows one order until it is delivered or cancelled. The server pushes each
+ * status change down one open connection (GET /api/orders/{id}/events), so the
+ * card does not ask again and again.
+ */
+function useLiveOrder(initial: Order) {
   const [order, setOrder] = useState(initial);
+  const [pushed, setPushed] = useState(false); // has the server pushed anything yet?
+  const finished = FINISHED.includes(order.status);
 
   useEffect(() => {
-    if (FINISHED.includes(order.status)) return;
-    const timer = setInterval(async () => {
-      const result = await api<Order>(`/api/orders/${order.order_id}`);
-      if (result.ok) setOrder(result.data);
-    }, CHECK_EVERY_MS);
-    return () => clearInterval(timer);
-  }, [order.order_id, order.status]);
+    if (finished) return;
+    const source = new EventSource(`/api/orders/${initial.order_id}/events`);
+    let fallback: ReturnType<typeof setInterval> | undefined;
 
+    // Plan B, if the stream cannot be used: ask every few seconds instead.
+    const askInstead = () => {
+      if (fallback) return;
+      source.close();
+      setPushed(false);
+      fallback = setInterval(async () => {
+        const result = await api<Order>(`/api/orders/${initial.order_id}`);
+        if (result.ok) setOrder(result.data);
+        else if (result.status === 404) clearInterval(fallback); // the order is gone: stop asking
+      }, FALLBACK_CHECK_MS);
+    };
+
+    // The server sends the order as soon as the stream opens. If nothing has
+    // come after a few seconds, something in between is holding the stream back.
+    const tooQuiet = setTimeout(askInstead, FIRST_EVENT_MS);
+
+    source.addEventListener("order", (event) => {
+      clearTimeout(tooQuiet);
+      setOrder(JSON.parse((event as MessageEvent<string>).data) as Order);
+      setPushed(true);
+    });
+
+    // A dropped connection is not a problem: EventSource reconnects by itself.
+    // CLOSED means the browser gave up, because the server refused the stream.
+    source.onerror = () => {
+      if (source.readyState === EventSource.CLOSED) askInstead();
+    };
+
+    return () => {
+      source.close();
+      clearTimeout(tooQuiet);
+      clearInterval(fallback);
+    };
+  }, [initial.order_id, finished]);
+
+  return { order, live: pushed && !finished };
+}
+
+export function OrderTracker({ initial }: { initial: Order }) {
+  const { order, live } = useLiveOrder(initial);
   const reached = STAGES.findIndex((stage) => stage.status === order.status);
 
   return (
@@ -122,8 +174,18 @@ export function OrderTracker({ initial }: { initial: Order }) {
       </div>
       <p className="mt-2 text-sm font-semibold">Total {rupees(order.total)}</p>
 
+      <p className="mt-3 flex items-center justify-between gap-3 text-sm">
+        <span>{HAPPENING_NOW[order.status]}</span>
+        {live && (
+          <span className="flex shrink-0 items-center gap-1.5 text-[11px] font-semibold text-emerald-800" title="Updates are pushed by the server">
+            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-600" />
+            Live
+          </span>
+        )}
+      </p>
+
       {order.status !== "CANCELLED" && (
-        <ol className="mt-3 grid grid-cols-5 gap-1 text-center text-[11px]" aria-label="Order progress">
+        <ol className="mt-2 grid grid-cols-5 gap-1 text-center text-[11px]" aria-label="Order progress">
           {STAGES.map((stage, index) => (
             <li key={stage.status} className="flex flex-col items-center gap-1">
               <span
