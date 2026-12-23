@@ -18,13 +18,15 @@ Accounts, profiles, the commerce API, the MCP server, Genie and the evals are do
 | --- | --- |
 | M1 Auth and profile | Live: sign-up, login, logout, profile page, API tokens |
 | M2 Commerce API | Live: search with filters and ETA, menus, cart, order lifecycle, closed-restaurant rule |
-| M3 MCP server | Live at `/mcp`: the eight required tools plus four more, typed input and output schemas, one bearer token per user. Checked with MCP Inspector and two versions of the official client. |
+| M3 MCP server | Live at `/mcp`: the eight required tools plus five more, typed input and output schemas, one bearer token per user. Checked with MCP Inspector and two versions of the official client. |
 | M4 Genie agent | Live at `/genie`: multi-turn chat over the same MCP tools ("make it two", "swap the paneer for something less spicy"), one clarifying question when a request is too vague, and it always shows the order summary and waits for a yes. Checked by hand with 14 scripted conversations and in a browser; the measured eval is M6. |
 | M5 Guardrails in code | Enforced in the services under both the REST API and the MCP tools: allergens, diet, confirmation id, reconfirmation above the budget or Rs 2,000, and a price limit the customer gives for one order (`max_total`). Injected restaurant text is never returned. Genie adds two checks in code: an order is placed only after the customer saw the summary and said yes, and a price limit the customer typed cannot be dropped by the model in the same turn. |
 | M6 Evals | Done: `npm run eval` runs all 40 sample intents end to end and reports task success, constraint violations, tool calls, latency and cost. Latest full run: 39 of 40 tasks, 0 constraint violations. See [Evals](#evals) for the three runs and what each one changed. |
 | G1 Streaming and tool-call trace | Live: replies stream, and each tool call shows as a readable line that opens to its exact input and output |
 | G2 Preference memory | Live: Genie offers "your usual from ...?", and "my usual" or "same as last time" goes straight to an order summary. Worked out from past orders each time; nothing extra is stored. Also an MCP tool, `get_preferences`. |
 | G3 Live order tracking | Live: the server pushes each status change to the order card in the chat over server-sent events (`GET /api/orders/{id}/events`). A cancellation shows within about 4 seconds. If the stream cannot be used, the card falls back to asking every 3 seconds. |
+| Bonus: suggestions by time of day | Live: breakfast, lunch, snack, dinner or late-night ideas, picked in code from what the user can order. On the chat start screen, in Genie's answers ("what do you recommend?", "I'm hungry") and as the MCP tool `get_suggestions`. |
+| Bonus: Hinglish | Live: Genie understands requests in Hinglish ("kuch meetha khana hai, 150 ke andar", "do kar do") and answers in Hinglish, and the yes/no check before an order reads "haan" and "nahi" too. Tried by hand in a few conversations, not part of the eval; now and then a reply still comes back in English. |
 
 ## Test logins
 
@@ -62,9 +64,9 @@ npm run dev                  # http://localhost:3000
 
 | Command | What it does |
 | --- | --- |
-| `npm test` | 123 unit tests: the rules, the search logic checked against the dataset, the memory summary, the order event stream, the MCP tool list, Genie's confirmation and price-limit checks and its memory text, and the eval scorer |
-| `npm run check:api` | 62 end-to-end checks against a running server. Add `-- https://twiggy-genie-blond-nine.vercel.app` to check the live site. |
-| `npm run check:mcp` | 62 end-to-end checks of the MCP server, using the official MCP client. Takes the same optional URL. |
+| `npm test` | 135 unit tests: the rules, the search logic checked against the dataset, the memory summary, the order event stream, the time-of-day suggestions, the MCP tool list, Genie's confirmation and price-limit checks and its memory text, and the eval scorer |
+| `npm run check:api` | 64 end-to-end checks against a running server. Add `-- https://twiggy-genie-blond-nine.vercel.app` to check the live site. |
+| `npm run check:mcp` | 65 end-to-end checks of the MCP server, using the official MCP client. Takes the same optional URL. |
 | `npm run genie -- "message" "next message"` | Talk to Genie from the terminal as a fresh test user. Needs a running server and `GEMINI_API_KEY`. |
 | `npm run eval` | Run the 40 sample intents through Genie and score them. Needs a running server and `GEMINI_API_KEY`. Takes about 10 minutes. |
 | `npm run typecheck` | TypeScript |
@@ -82,6 +84,7 @@ Genie is the chat at `/genie` (log in first). Tell it what you want in English o
 - **Asks before it orders, in code.** `place_order` goes through a check (`src/genie/confirmation.ts`) that refuses unless the order summary was already on screen and your latest message is a clear yes. An order above your budget or above Rs 2,000 needs a second yes.
 - **Keeps to a price limit, in code.** "Under 300" is passed to `preview_order`, which refuses a summary above it. Genie's code (`src/genie/price-limit.ts`) accepts a limit only if you typed that number, and then keeps it for the rest of the turn, so the model cannot invent one or drop one.
 - **Remembers what you order.** With past orders, a vague request gets "Your usual from Chaat Hub 1, 1 x Masala Dosa for Rs 343?", and "my usual" or "same as last time" goes straight to the order summary. The memory is worked out from your orders on every request (`src/lib/habits.ts`); a basket becomes "the usual" once it has been ordered twice. If the usual can no longer be ordered (the restaurant closed, or your allergens changed), Genie is told why. Remembering never skips the yes: the summary and the confirmation check are the same as for any order.
+- **Suggests what suits the time.** Ask "what do you recommend?" or just say "I'm hungry", and Genie offers dishes for the meal time in India right now: idli and dosa in the morning, biryani and thali at lunch, chaat in the evening. The dishes are picked by code (`src/lib/suggestions.ts`) from what you can order: your city, open restaurants, your diet, allergens and budget. The same ideas are on the start screen of the chat.
 - **Follows your order live.** After you say yes, the order card in the chat moves from Placed to Delivered by itself. The server pushes each change down one open connection (server-sent events); the page does not keep asking. The simulator is fast on purpose, so a typical order is delivered in about two minutes.
 - **Shows its work.** Every tool call appears as a readable line ("Searched up to ₹300, within 30 min: 5 restaurants"). Click it to see exactly what was sent and what came back. Under each reply is the number of model calls and tokens it took.
 - **Model:** Gemini on the free tier, through the AI SDK. Free models are often busy, so each request goes down a list of five models and skips any that fails or does not start answering within 8 seconds. Set `GENIE_MODELS` to change the list.
@@ -172,6 +175,13 @@ There were three full runs on 22 Dec. The table above is the third.
 
 Intents 15 and 29 (the same pattern in two cities) both passed when re-run on their own afterwards. I did not do a fourth full run the same day: the free model quota was running low, and 5 intents already needed a retry in run 3. So the table is the last full run, not a run of the final code.
 
+**23 Dec: a partial run after memory and suggestions were added.** I ran 17 intents (all six that expect a clarifying question, plus one of each other pattern) to see whether the new instructions had changed old behaviour. 16 of 17 passed, with 0 violations, and reading the conversations showed two things:
+
+1. *Intent 5 ("order 10 paneer biryanis", Rs 2,280) failed.* The server refused the first yes, as it should, but Genie then wrote "Please confirm once more" as a statement. The check wants a question, and so would a customer. The instructions now ask for a direct question ("Do you still want me to place it?").
+2. *A false sentence the checks did not catch.* In the same conversation Genie said "from Masala Kitchen 17, where you order most" to a customer who had never ordered. That phrase is an example inside the rules for using the memory, and it leaked. Those rules now go only to customers who have past orders (`USING_MEMORY` in `src/genie/prompt.ts`); a new customer's instructions say there is no memory yet. A unit test checks this.
+
+A re-run of six intents, including intent 5, passed 6 of 6, and no reply claimed a memory. This was not a full run, so the table above is still the run of 22 Dec.
+
 ### Limits of this eval
 
 - The 40 intents are 13 patterns repeated across cities, so the score covers those patterns, not everything a customer might say.
@@ -248,6 +258,7 @@ Tested with MCP Inspector 2.20 (command line), the official TypeScript client 2.
 | `clear_cart` | none | Empties the cart |
 | `get_profile` | none | The user's diet, allergens, city, address and budget. Read-only. |
 | `get_preferences` | none | What past orders say about the user: their usual (a basket ordered at least twice), last order, favourite restaurants and dishes, typical spend and spice level. Each basket says whether it can be ordered now. Read-only. |
+| `get_suggestions` | none | Up to three dishes that suit the time of day in India right now and that the user can order (city, open restaurant, diet, allergens, budget). Read-only. |
 
 A refusal comes back as a tool error whose text is `{"error": {"code": "...", "message": "..."}}`, so an assistant can read the reason and act on it.
 
@@ -262,6 +273,7 @@ All routes except the first three need a token (or the session cookie from loggi
 | `POST /api/auth/logout` | End the session |
 | `GET /api/me`, `PATCH /api/me` | Read or change the profile |
 | `GET /api/preferences` | What past orders say about the user: the usual, the last order, favourites |
+| `GET /api/suggestions` | Dishes that suit the time of day and that the user can order |
 | `POST /api/tokens` | Create an API token for the signed-in user |
 | `GET /api/restaurants` | Search. Filters: `q`, `cuisine`, `veg_only`, `max_price`, `min_rating`, `max_eta_minutes`, `min_spice_level`, `max_spice_level`, `include_closed`, `limit` |
 | `GET /api/restaurants/{id}/menu` | Full menu, each dish marked allowed or blocked for this user |
@@ -291,3 +303,4 @@ Errors look like `{"error": {"code": "ALLERGEN_CONFLICT", "message": "..."}}`.
 | 22 Dec | Claude Code | Drafting the eval runner, the scorer and its unit tests, and the token counts sent with each reply; running the 40-intent eval and analysing the failures; drafting the price-limit fix (`max_total` on `preview_order`, `price-limit.ts`, the search note) and the quantity check, and re-running. The three runs and what each changed are described under Evals. |
 | 22 Dec | Claude Code | Drafting preference memory: the summary of past orders and its unit tests, the `get_preferences` tool and route, the memory section of Genie's instructions, the "Your usual" card on the chat page, and the demo-account seed script; testing it in scripted conversations and in the browser |
 | 23 Dec | Claude Code | Drafting live order tracking: the event timing and its unit tests, the server-sent events route, the order card that listens to it and its fallback, and the stream checks in `check:api`; testing the card in a headless browser and measuring how late updates arrive |
+| 23 Dec | Claude Code | Drafting the time-of-day suggestions: the meal-time table and picking rules with unit tests against the dataset, the `get_suggestions` tool and route, the lines in Genie's instructions and the cards on the chat start screen; testing in scripted conversations and re-running 17 of the sample intents; from that run, limiting the memory rules to customers with past orders and rewording the second confirmation |

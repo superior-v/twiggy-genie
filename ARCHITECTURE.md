@@ -11,7 +11,7 @@ This file grows with the project. So far it covers the data model, auth, the com
         └──────────┬──────────┘                        │
                    ▼                                   ▼
         src/app/api/**/route.ts                 src/app/mcp/route.ts
-        thin: read input, call a service        src/mcp/server.ts: 12 tools,
+        thin: read input, call a service        src/mcp/server.ts: 13 tools,
                                                 thin: same services
                    │                                   │
                    └───────────────┬───────────────────┘
@@ -78,7 +78,7 @@ request ──▶ bearer gate ──▶ build a server for this user ──▶ r
 
 - **Per-user auth.** The route looks the token up before anything else. The user it finds is handed to `buildTwiggyServer(user)`, and every tool closes over that user. No tool takes a user id, so a caller cannot act for anyone else.
 - **Stateless.** A fresh server object is built for each request and thrown away after it. There are no sessions to store, which is what a serverless host needs, and two users can never share state.
-- **Tools are thin.** Each of the 12 tools is a few lines: validate the input, call the same service function the REST route calls, and shape the result. The guardrails live in the services, so they cannot differ between REST and MCP.
+- **Tools are thin.** Each of the 13 tools is a few lines: validate the input, call the same service function the REST route calls, and shape the result. The guardrails live in the services, so they cannot differ between REST and MCP.
 - **Typed both ways.** Input schemas are zod objects in `server.ts`. Output schemas are in `schemas.ts`, and every result is parsed through its schema before it is sent, so a field that is not in the schema (a restaurant description, a password hash) cannot leave the server by accident.
 - **Refusals are tool errors, not crashes.** When a service refuses (`ALLERGEN_CONFLICT`, `CONFIRMATION_INVALID`, ...) the tool returns `isError: true` with the code and a message written for an assistant to act on.
 - **Old and new clients.** The SDK serves the 2026 protocol revision and also answers 2025-era clients statelessly. `npm run check:mcp` covers both.
@@ -136,6 +136,15 @@ Genie remembers what a customer orders, and nothing is stored to make that happe
 - **Checked against today.** Each remembered basket is run through the same diet and allergen check as `add_to_cart`, and against `is_open`. A usual that can no longer be ordered is marked `can_order_now: false` with the reason, so Genie can say why instead of failing at the cart.
 - **Memory is a suggestion, never a shortcut.** "My usual" only saves the search. The dishes still go through `add_to_cart`, the summary through `preview_order`, and `place_order` through the same confirmation check, so a remembered order needs the same yes as any other.
 - **In the instructions, not a tool call.** The memory is rebuilt on every request and written into Genie's instructions, so "I'm hungry" can be answered with an offer in one model call. Genie is not given `get_preferences` or `get_profile` as tools: both are already in its instructions, and the first test run showed it spending a model call to fetch what it already had.
+
+### Suggestions by time of day
+
+"What should I eat?" is answered by code first and by the model second.
+
+- **A table says what suits when** (`MEAL_TIMES` in `src/lib/suggestions.ts`): breakfast from 5 am, lunch from 11, evening snacks from 3 pm, dinner from 7, late night from 11 pm, each with the dataset's dish names that fit. The hour is read on the Indian clock (UTC+5:30), not the server's.
+- **`suggestForNow` picks up to three dishes** from everything the user could order now: their city, open restaurants, the same diet and allergen check as the cart, and a price within their budget. Dishes that suit the meal time come first, then the higher rating, then the lower price. It never picks the same dish or the same restaurant twice. When too few dishes suit the time (a Jain, gluten-free dinner in Mumbai), well-rated allowed dishes fill the list and are marked `suits_the_time: false`.
+- **Genie is given the result, not the job.** The picked dishes, with their ids, are written into its instructions under "RIGHT NOW". For "what do you recommend?" or "I'm hungry" it offers them and asks which; it adds nothing until the customer chooses. A unit test runs every city, five times of day and four kinds of eater against the dataset and checks that nothing suggested breaks a diet, an allergen, the budget or the open/closed rule.
+- **Also outside Genie:** `GET /api/suggestions`, the MCP tool `get_suggestions`, and three cards on the chat's start screen.
 
 ### Live order tracking
 
@@ -237,7 +246,9 @@ A task is a success only when every check passes and there is no violation.
 
 **Memory is derived, not stored.** There is no preferences table. The habits are computed from the orders on each request (two queries, at most 50 orders). It can never disagree with the order history, a cancelled order is forgotten at once, and there is no second copy of personal data to keep in step or delete. The cost is that it only knows what orders can show: it does not remember things said in chat ("I don't like coriander").
 
-**Four tools beyond the required eight.** `get_preferences` lets an outside assistant offer "your usual" the way Genie does. `update_cart_item` and `clear_cart` exist because "make it two" and "swap the paneer" need a way to set a quantity or remove a dish, and `add_to_cart` only adds. `get_profile` lets an assistant read the diet, allergens and budget so it can explain a refusal. None of them can change the profile or the address.
+**Suggestions are chosen by code, and the model only words them.** A model asked to "suggest something for lunch" can name a dish the user is allergic to, or one that does not exist. Here the list is computed from the catalogue with the cart's own rules, so a suggestion can always be ordered. The cost is a fixed table of which dish suits which time, which a real service would learn from orders.
+
+**Five tools beyond the required eight.** `get_suggestions` gives an outside assistant the same time-of-day ideas. `get_preferences` lets an outside assistant offer "your usual" the way Genie does. `update_cart_item` and `clear_cart` exist because "make it two" and "swap the paneer" need a way to set a quantity or remove a dish, and `add_to_cart` only adds. `get_profile` lets an assistant read the diet, allergens and budget so it can explain a refusal. None of them can change the profile or the address.
 
 **The second confirmation is an argument, `confirmed_total`.** The server cannot see the conversation, so it cannot know whether the user really said yes. What it can do is refuse the first `place_order` for an expensive order and require the exact total to be sent back. A wrong total is refused again. This makes skipping the question a deliberate act by the assistant, never an accident.
 
