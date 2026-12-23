@@ -116,6 +116,7 @@ export function suggestForNow(user: Eater, catalogue: Catalogue, now: Date) {
     suggestions: picked.map(({ dish, restaurant, suits }) => ({
       dish_id: dish.id,
       name: dish.name,
+      veg_type: dish.vegType, // for the green or red mark beside the name
       restaurant_id: restaurant.id,
       restaurant_name: restaurant.name,
       price: dish.price,

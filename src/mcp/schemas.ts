@@ -168,6 +168,7 @@ export const SuggestionsOutput = z.object({
     z.object({
       dish_id: z.string(),
       name: z.string(),
+      veg_type: z.enum(VEG_TYPES),
       restaurant_id: z.string(),
       restaurant_name: z.string(),
       price: z.number().describe("Rupees."),

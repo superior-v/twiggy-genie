@@ -41,7 +41,7 @@ describe("memoryLines", () => {
   });
 });
 
-const idea = { dish_id: "D0010", name: "Veg Thali", restaurant_id: "R003", restaurant_name: "Coastal Kitchen", price: 220, rating: 4.6, eta_minutes: 30, suits_the_time: true };
+const idea = { dish_id: "D0010", name: "Veg Thali", veg_type: "veg" as const, restaurant_id: "R003", restaurant_name: "Coastal Kitchen", price: 220, rating: 4.6, eta_minutes: 30, suits_the_time: true };
 const lunch: Suggestions = { meal: { key: "lunch", label: "Lunch" }, local_time: "1:15 pm", suggestions: [idea, { ...idea, dish_id: "D0020", name: "Idli Sambar", suits_the_time: false }] };
 
 describe("rightNowLines", () => {

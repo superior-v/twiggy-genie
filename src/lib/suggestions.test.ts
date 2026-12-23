@@ -85,6 +85,7 @@ describe("suggestForNow", () => {
             expect(restaurant.city).toBe(city);
             expect(restaurant.isOpen).toBe(true);
             expect(dish.restaurantId).toBe(restaurant.id);
+            expect(s.veg_type).toBe(dish.vegType);
             checked++;
           }
           // Variety: three different dishes from three different restaurants.

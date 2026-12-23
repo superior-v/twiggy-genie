@@ -94,5 +94,5 @@ export const basketText = (basket: PastBasket) => basket.items.map((item) => `${
 export type Suggestions = {
   meal: { key: string; label: string };
   local_time: string;
-  suggestions: { dish_id: string; name: string; restaurant_id: string; restaurant_name: string; price: number; rating: number; eta_minutes: number; suits_the_time: boolean }[];
+  suggestions: { dish_id: string; name: string; veg_type: string; restaurant_id: string; restaurant_name: string; price: number; rating: number; eta_minutes: number; suits_the_time: boolean }[];
 };
