@@ -129,7 +129,7 @@ Genie remembers what a customer orders, and nothing is stored to make that happe
 ```
  orders + order_items ──► getHabits(user)  ──► summariseHabits()         ──► Genie's instructions ("WHAT YOU REMEMBER")
  (not cancelled,          src/lib/habits.ts    pure function, unit-tested ──► get_preferences (MCP), GET /api/preferences
-  newest 50)                                                              ──► "Your usual" card on the chat page
+  newest 50)                                                              ──► "Your usual" row on the chat page
 ```
 
 - **The usual** is the basket (same restaurant, same set of dishes) ordered most often, once it has been ordered at least twice. Quantities come from the latest time, prices from today's menu.
@@ -144,7 +144,7 @@ Genie remembers what a customer orders, and nothing is stored to make that happe
 - **A table says what suits when** (`MEAL_TIMES` in `src/lib/suggestions.ts`): breakfast from 5 am, lunch from 11, evening snacks from 3 pm, dinner from 7, late night from 11 pm, each with the dataset's dish names that fit. The hour is read on the Indian clock (UTC+5:30), not the server's.
 - **`suggestForNow` picks up to three dishes** from everything the user could order now: their city, open restaurants, the same diet and allergen check as the cart, and a price within their budget. Dishes that suit the meal time come first, then the higher rating, then the lower price. It never picks the same dish or the same restaurant twice. When too few dishes suit the time (a Jain, gluten-free dinner in Mumbai), well-rated allowed dishes fill the list and are marked `suits_the_time: false`.
 - **Genie is given the result, not the job.** The picked dishes, with their ids, are written into its instructions under "RIGHT NOW". For "what do you recommend?" or "I'm hungry" it offers them and asks which; it adds nothing until the customer chooses. A unit test runs every city, five times of day and four kinds of eater against the dataset and checks that nothing suggested breaks a diet, an allergen, the budget or the open/closed rule.
-- **Also outside Genie:** `GET /api/suggestions`, the MCP tool `get_suggestions`, and three cards on the chat's start screen.
+- **Also outside Genie:** `GET /api/suggestions`, the MCP tool `get_suggestions`, and a short list on the chat's start screen, each dish with its veg or non-veg mark.
 
 ### Live order tracking
 
