@@ -14,8 +14,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { OrderSummaryCard, OrderTracker } from "@/components/genie/order-cards";
 import { RichText } from "@/components/genie/rich-text";
 import { SidePanel } from "@/components/genie/side-panel";
+import { StartScreen } from "@/components/genie/start-screen";
 import { ToolTrace } from "@/components/genie/tool-trace";
-import { basketText, refusal, rupees, type Cart, type Order, type Preferences, type Preview, type Suggestions, type ToolCall } from "@/components/genie/types";
+import { refusal, type Cart, type Order, type Preferences, type Preview, type Suggestions, type ToolCall } from "@/components/genie/types";
 import { awaitingAnswer, tidyForModel, type ChatMessage } from "@/genie/history";
 import type { TurnUsage } from "@/genie/usage";
 import { api, type Profile } from "@/lib/api-client";
@@ -23,15 +24,6 @@ import { api, type Profile } from "@/lib/api-client";
 const transport = new DefaultChatTransport({ api: "/api/genie" });
 
 const savedChatKey = (userId: string) => `twiggy-genie-chat:${userId}`;
-
-function suggestionsFor(user: Profile): string[] {
-  return [
-    "Something spicy under ₹300 that arrives in 30 minutes",
-    user.diet === "nonveg" ? "Chicken biryani for two" : "A light lunch for one",
-    "Kuch meetha khana hai",
-    "What's in my cart?",
-  ];
-}
 
 /** The tool calls in one message part, in the small shape the cards and trace use. */
 function toolCallOf(part: UIMessage["parts"][number]): ToolCall | null {
@@ -124,93 +116,38 @@ export default function GeniePage() {
   const waiting = busy ? null : awaitingAnswer(messages as ChatMessage[]);
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_19rem]">
-      <section className="card flex h-[calc(100dvh-8.5rem)] min-h-[30rem] flex-col p-0">
-        <header className="flex items-center justify-between border-b border-stone-200 px-4 py-3">
+    <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      {/* The chat fills the screen under the top bar: 7rem (8rem on wider screens) is the bar plus the page padding. */}
+      <section className="card flex h-[calc(100dvh-7rem)] min-h-[32rem] flex-col overflow-hidden p-0 sm:h-[calc(100dvh-8rem)]">
+        <header className="flex items-center justify-between gap-3 border-b border-stone-200 px-4 py-3">
           <div>
-            <h1 className="font-semibold">Genie</h1>
-            <p className="text-xs text-stone-500">Orders food for you. Nothing is placed without your yes.</p>
+            <h1 className="text-base leading-tight font-bold">Genie</h1>
+            <p className="text-xs text-stone-500">Nothing is placed without your yes</p>
           </div>
-          <button type="button" className="btn btn-quiet" onClick={newChat} disabled={busy || messages.length === 0}>
+          <button type="button" className="btn btn-quiet btn-sm" onClick={newChat} disabled={busy || messages.length === 0}>
             New chat
           </button>
         </header>
 
-        <div className="flex-1 overflow-y-auto px-4 py-4" aria-live="polite">
+        <div className="flex-1 overflow-y-auto px-4 py-5" aria-live="polite">
           {messages.length === 0 ? (
-            <div className="flex min-h-full flex-col items-start justify-center gap-4">
-              <div>
-                <p className="text-lg font-semibold">Hi {user.name.split(" ")[0]}, what do you feel like eating?</p>
-                <p className="mt-1 text-sm text-stone-600">
-                  Tell me in your own words, in English or Hinglish. I search, fill your cart and show you the order
-                  before anything is placed.
-                </p>
-              </div>
-              {memory?.usual && (
-                <button
-                  type="button"
-                  className="w-full max-w-md cursor-pointer rounded-xl border border-orange-200 bg-orange-50 px-4 py-3 text-left hover:border-orange-400"
-                  onClick={() => send("My usual, please")}
-                >
-                  <span className="text-xs font-semibold tracking-wide text-orange-800 uppercase">Your usual</span>
-                  <span className="mt-0.5 block text-sm font-medium">
-                    {basketText(memory.usual)} from {memory.usual.restaurant_name}
-                  </span>
-                  <span className="block text-xs text-stone-600">
-                    {rupees(memory.usual.total)} · ordered {memory.usual.times_ordered} times
-                    {memory.usual.can_order_now ? "" : " · not available right now"}
-                  </span>
-                </button>
-              )}
-              {ideas && ideas.suggestions.length > 0 && (
-                <div className="w-full">
-                  <p className="text-xs font-semibold tracking-wide text-stone-500 uppercase">
-                    {ideas.suggestions.some((dish) => dish.suits_the_time) ? `${ideas.meal.label} ideas` : "Ideas for you"} · {ideas.local_time}
-                  </p>
-                  <div className="mt-1.5 grid gap-2 sm:grid-cols-3">
-                    {ideas.suggestions.map((dish) => (
-                      <button
-                        key={dish.dish_id}
-                        type="button"
-                        className="cursor-pointer rounded-xl border border-stone-200 bg-white px-3 py-2 text-left hover:border-orange-400"
-                        onClick={() => send(`I'd like ${dish.name} from ${dish.restaurant_name}`)}
-                      >
-                        <span className="block text-sm font-medium">{dish.name}</span>
-                        <span className="block text-xs text-stone-600">{dish.restaurant_name}</span>
-                        <span className="block text-xs text-stone-500">
-                          {rupees(dish.price)} · about {dish.eta_minutes} min
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-              <div className="flex flex-wrap gap-2">
-                {memory?.last_order && !memory.usual && (
-                  <button type="button" className="chip" onClick={() => send("Same as last time")}>
-                    Same as last time
-                  </button>
-                )}
-                {suggestionsFor(user).map((suggestion) => (
-                  <button key={suggestion} type="button" className="chip" onClick={() => send(suggestion)}>
-                    {suggestion}
-                  </button>
-                ))}
-              </div>
-            </div>
+            <StartScreen user={user} memory={memory} ideas={ideas} onSend={send} />
           ) : (
             <div className="flex flex-col gap-4">
               {messages.map((message) =>
                 message.role === "user" ? (
-                  <div key={message.id} className="max-w-[85%] self-end rounded-2xl rounded-br-md bg-orange-600 px-3.5 py-2 text-sm text-white">
+                  <div
+                    key={message.id}
+                    className="max-w-[85%] animate-rise self-end rounded-2xl rounded-br-sm bg-stone-900 px-3.5 py-2 text-sm text-white"
+                  >
                     {message.parts.map((part, index) => (part.type === "text" ? <span key={index}>{part.text}</span> : null))}
                   </div>
                 ) : (
-                  <div key={message.id} className="flex max-w-[92%] flex-col gap-2 self-start text-sm">
+                  <div key={message.id} className="flex w-full animate-rise flex-col items-start gap-2 text-sm sm:max-w-[90%]">
                     {message.parts.map((part, index) => {
                       if (part.type === "text") {
                         return part.text.trim() ? (
-                          <div key={index} className="rounded-2xl rounded-bl-md border border-stone-200 bg-white px-3.5 py-2.5">
+                          <div key={index} className="rounded-2xl rounded-bl-sm bg-stone-100 px-3.5 py-2.5">
                             <RichText text={part.text} />
                           </div>
                         ) : null;
@@ -222,7 +159,7 @@ export default function GeniePage() {
                       const order = succeeded && call.toolName === "place_order" ? (call.output as Order) : null;
                       const current = preview && preview.confirmation_id === waiting?.confirmationId;
                       return (
-                        <div key={call.toolCallId} className="flex flex-col gap-2">
+                        <div key={call.toolCallId} className="flex w-full max-w-md flex-col gap-2">
                           <ToolTrace call={call} />
                           {preview && (
                             <OrderSummaryCard
@@ -240,16 +177,18 @@ export default function GeniePage() {
                 ),
               )}
               {status === "submitted" && (
-                <p className="self-start rounded-2xl rounded-bl-md border border-stone-200 bg-white px-3.5 py-2 text-sm text-stone-500">
-                  Genie is thinking…
-                </p>
+                <div className="flex gap-1 self-start rounded-2xl rounded-bl-sm bg-stone-100 px-3.5 py-3" role="status" aria-label="Genie is thinking">
+                  {[0, 1, 2].map((dot) => (
+                    <span key={dot} className="h-1.5 w-1.5 animate-dot rounded-full bg-stone-500" style={{ animationDelay: `${dot * 0.15}s` }} />
+                  ))}
+                </div>
               )}
               {error && (
                 <div className="notice-error flex items-center justify-between gap-3">
                   <span>Genie could not answer just now. The free AI model may be busy.</span>
                   <button
                     type="button"
-                    className="btn btn-quiet"
+                    className="btn btn-quiet btn-sm"
                     onClick={() => {
                       clearError();
                       // Send the conversation again. What Genie already did in the failed turn goes
@@ -276,7 +215,7 @@ export default function GeniePage() {
           }}
         >
           <input
-            className="min-w-0 flex-1 rounded-lg border border-stone-300 bg-white px-3 py-2 text-base outline-none focus:border-orange-600 focus:ring-2 focus:ring-orange-600/20"
+            className="h-11 min-w-0 flex-1 rounded-lg border border-stone-300 bg-white px-3 text-base outline-none placeholder:text-stone-400 focus:border-stone-900 focus:ring-1 focus:ring-stone-900"
             value={input}
             onChange={(event) => setInput(event.target.value)}
             placeholder="Ask for food, change the cart, or say yes to an order"
@@ -285,11 +224,11 @@ export default function GeniePage() {
             autoFocus
           />
           {busy ? (
-            <button type="button" className="btn btn-quiet" onClick={() => void stop()}>
+            <button type="button" className="btn btn-quiet h-11" onClick={() => void stop()}>
               Stop
             </button>
           ) : (
-            <button type="submit" className="btn btn-primary" disabled={!input.trim()}>
+            <button type="submit" className="btn btn-primary h-11 px-5" disabled={!input.trim()}>
               Send
             </button>
           )}
@@ -306,7 +245,7 @@ function UsageLine({ usage }: { usage: TurnUsage | undefined }) {
   if (!usage) return null;
   const tokens = (usage.inputTokens + usage.outputTokens).toLocaleString("en-IN");
   return (
-    <p className="px-1 text-[11px] text-stone-400">
+    <p className="px-1 font-mono text-[10px] text-stone-400">
       {usage.modelCalls} model {usage.modelCalls === 1 ? "call" : "calls"} · {tokens} tokens · {usage.models.join(", ")}
     </p>
   );

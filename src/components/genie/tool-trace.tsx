@@ -1,6 +1,7 @@
 // The tool-call trace: one readable line for each thing Genie did, which opens
 // to show exactly what was sent to the tool and what came back.
 
+import { ChevronRightIcon } from "../icons";
 import { field, refusal, rupees, type Cart, type ToolCall } from "./types";
 
 const WORKING: Record<string, string> = {
@@ -105,18 +106,25 @@ export function describeToolCall(call: ToolCall): { label: string; tone: "workin
   }
 }
 
-const DOT = { working: "animate-pulse bg-amber-500", done: "bg-emerald-600", refused: "bg-red-600" };
+/** The small round sign in front of a line: a spinner, a tick or a stop sign. */
+const TONE_DOT = {
+  working: "animate-pulse bg-amber-500",
+  done: "bg-emerald-600",
+  refused: "bg-red-600",
+};
 
+/** One line of the trace: what Genie did, in plain words. Open it to see what was sent and what came back. */
 export function ToolTrace({ call }: { call: ToolCall }) {
   const { label, tone } = describeToolCall(call);
   return (
-    <details className="rounded-lg border border-stone-200 bg-stone-50 text-xs text-stone-700">
-      <summary className="flex cursor-pointer list-none items-center gap-2 px-2.5 py-1.5">
-        <span className={`h-2 w-2 shrink-0 rounded-full ${DOT[tone]}`} aria-hidden />
-        <span className="min-w-0 flex-1">{label}</span>
-        <code className="shrink-0 font-mono text-[11px] text-stone-400">{call.toolName}</code>
+    <details className="group text-xs text-stone-600">
+      <summary className="flex cursor-pointer list-none items-center gap-2 rounded py-0.5 hover:text-stone-900 [&::-webkit-details-marker]:hidden">
+        <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${TONE_DOT[tone]}`} aria-hidden />
+        <span className={tone === "refused" ? "font-semibold text-red-800" : ""}>{label}</span>
+        <code className="hidden font-mono text-[11px] text-stone-400 sm:inline">{call.toolName}</code>
+        <ChevronRightIcon className="h-3 w-3 shrink-0 text-stone-400 transition-transform group-open:rotate-90" />
       </summary>
-      <div className="flex flex-col gap-2 border-t border-stone-200 px-2.5 py-2 font-mono text-[11px]">
+      <div className="mt-1 mb-1.5 flex flex-col gap-2 rounded-lg border border-stone-200 bg-white p-2.5 font-mono text-[11px] text-stone-700">
         <div>
           <p className="mb-1 font-sans font-semibold text-stone-500">Sent</p>
           <pre className="max-h-40 overflow-auto whitespace-pre-wrap">{JSON.stringify(call.input ?? {}, null, 2)}</pre>
