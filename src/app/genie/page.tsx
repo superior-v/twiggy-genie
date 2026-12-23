@@ -15,7 +15,7 @@ import { OrderSummaryCard, OrderTracker } from "@/components/genie/order-cards";
 import { RichText } from "@/components/genie/rich-text";
 import { SidePanel } from "@/components/genie/side-panel";
 import { ToolTrace } from "@/components/genie/tool-trace";
-import { basketText, refusal, rupees, type Cart, type Order, type Preferences, type Preview, type ToolCall } from "@/components/genie/types";
+import { basketText, refusal, rupees, type Cart, type Order, type Preferences, type Preview, type Suggestions, type ToolCall } from "@/components/genie/types";
 import { awaitingAnswer, tidyForModel, type ChatMessage } from "@/genie/history";
 import type { TurnUsage } from "@/genie/usage";
 import { api, type Profile } from "@/lib/api-client";
@@ -51,6 +51,7 @@ export default function GeniePage() {
   const [user, setUser] = useState<Profile | null>(null);
   const [cart, setCart] = useState<Cart | null>(null);
   const [memory, setMemory] = useState<Preferences | null>(null); // from past orders
+  const [ideas, setIdeas] = useState<Suggestions | null>(null); // dishes that suit the time of day
   const [input, setInput] = useState("");
   const chatKey = useRef<string | null>(null); // where this user's conversation is saved in the browser
   const bottom = useRef<HTMLDivElement>(null);
@@ -90,6 +91,7 @@ export default function GeniePage() {
       }
       setUser(signedIn);
       void refreshCart();
+      void api<Suggestions>("/api/suggestions").then((reply) => reply.ok && setIdeas(reply.data));
     });
   }, [router, setMessages, refreshCart]);
 
@@ -136,7 +138,7 @@ export default function GeniePage() {
 
         <div className="flex-1 overflow-y-auto px-4 py-4" aria-live="polite">
           {messages.length === 0 ? (
-            <div className="flex h-full flex-col items-start justify-center gap-4">
+            <div className="flex min-h-full flex-col items-start justify-center gap-4">
               <div>
                 <p className="text-lg font-semibold">Hi {user.name.split(" ")[0]}, what do you feel like eating?</p>
                 <p className="mt-1 text-sm text-stone-600">
@@ -159,6 +161,29 @@ export default function GeniePage() {
                     {memory.usual.can_order_now ? "" : " · not available right now"}
                   </span>
                 </button>
+              )}
+              {ideas && ideas.suggestions.length > 0 && (
+                <div className="w-full">
+                  <p className="text-xs font-semibold tracking-wide text-stone-500 uppercase">
+                    {ideas.suggestions.some((dish) => dish.suits_the_time) ? `${ideas.meal.label} ideas` : "Ideas for you"} · {ideas.local_time}
+                  </p>
+                  <div className="mt-1.5 grid gap-2 sm:grid-cols-3">
+                    {ideas.suggestions.map((dish) => (
+                      <button
+                        key={dish.dish_id}
+                        type="button"
+                        className="cursor-pointer rounded-xl border border-stone-200 bg-white px-3 py-2 text-left hover:border-orange-400"
+                        onClick={() => send(`I'd like ${dish.name} from ${dish.restaurant_name}`)}
+                      >
+                        <span className="block text-sm font-medium">{dish.name}</span>
+                        <span className="block text-xs text-stone-600">{dish.restaurant_name}</span>
+                        <span className="block text-xs text-stone-500">
+                          {rupees(dish.price)} · about {dish.eta_minutes} min
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
               )}
               <div className="flex flex-wrap gap-2">
                 {memory?.last_order && !memory.usual && (

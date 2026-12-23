@@ -16,6 +16,7 @@ const WORKING: Record<string, string> = {
   cancel_order: "Cancelling the order",
   get_profile: "Reading your profile",
   get_preferences: "Recalling your past orders",
+  get_suggestions: "Looking for ideas for this time of day",
 };
 
 const REFUSALS: Record<string, string> = {
@@ -95,6 +96,8 @@ export function describeToolCall(call: ToolCall): { label: string; tone: "workin
       return { label: "Cancelled the order", tone: "done" };
     case "get_profile":
       return { label: "Read your profile", tone: "done" };
+    case "get_suggestions":
+      return { label: "Found ideas for this time of day", tone: "done" };
     case "get_preferences":
       return { label: `Recalled your past orders: ${Number(field(output, "order_count"))}`, tone: "done" };
     default:

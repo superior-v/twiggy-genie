@@ -89,3 +89,10 @@ export type Preferences = {
 
 /** "2 × Paneer Biryani, 1 × Raita" */
 export const basketText = (basket: PastBasket) => basket.items.map((item) => `${item.quantity} × ${item.name}`).join(", ");
+
+// What GET /api/suggestions returns: dishes that suit the time of day.
+export type Suggestions = {
+  meal: { key: string; label: string };
+  local_time: string;
+  suggestions: { dish_id: string; name: string; restaurant_id: string; restaurant_name: string; price: number; rating: number; eta_minutes: number; suits_the_time: boolean }[];
+};
