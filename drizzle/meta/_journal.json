@@ -8,6 +8,13 @@
       "when": 1797862372258,
       "tag": "0000_init",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798125255667,
+      "tag": "0001_fat_vulcan",
+      "breakpoints": true
     }
   ]
 }

@@ -197,3 +197,46 @@ export const orderItems = pgTable(
   },
   (t) => [primaryKey({ columns: [t.orderId, t.dishId] })],
 );
+
+// ---------- group orders ----------
+
+// A group order lets friends add dishes from a shared link, without an account.
+// It is only a list: nothing is ordered from it. The host moves the list into
+// their own cart, where every cart rule applies, and orders as usual.
+export const groupOrders = pgTable(
+  "group_orders",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    // The secret in the shared link. Whoever has it can add dishes, nothing more.
+    code: text("code").notNull().unique(),
+    hostId: uuid("host_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    restaurantId: text("restaurant_id")
+      .notNull()
+      .references(() => restaurants.id),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    // Set when the host moves the list to their cart, or starts another group order.
+    closedAt: timestamp("closed_at", { withTimezone: true }),
+  },
+  (t) => [index("group_orders_host_idx").on(t.hostId)],
+);
+
+export const groupOrderItems = pgTable(
+  "group_order_items",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    groupId: uuid("group_id")
+      .notNull()
+      .references(() => groupOrders.id, { onDelete: "cascade" }),
+    guestName: text("guest_name").notNull(), // typed by the friend; shown to people, never sent to the model
+    // A random value kept in the friend's browser, so they can remove their own picks and nobody else's.
+    guestKey: text("guest_key").notNull(),
+    dishId: text("dish_id")
+      .notNull()
+      .references(() => dishes.id),
+    quantity: integer("quantity").notNull(),
+    addedAt: timestamp("added_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("group_order_items_group_idx").on(t.groupId)],
+);
