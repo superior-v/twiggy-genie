@@ -16,6 +16,7 @@ import { RichText } from "@/components/genie/rich-text";
 import { SidePanel } from "@/components/genie/side-panel";
 import { StartScreen } from "@/components/genie/start-screen";
 import { ToolTrace } from "@/components/genie/tool-trace";
+import { useVoice } from "@/components/genie/voice";
 import { refusal, type Cart, type Order, type Preferences, type Preview, type Suggestions, type ToolCall } from "@/components/genie/types";
 import { awaitingAnswer, tidyForModel, type ChatMessage } from "@/genie/history";
 import type { TurnUsage } from "@/genie/usage";
@@ -24,6 +25,13 @@ import { api, type Profile } from "@/lib/api-client";
 const transport = new DefaultChatTransport({ api: "/api/genie" });
 
 const savedChatKey = (userId: string) => `twiggy-genie-chat:${userId}`;
+const READ_ALOUD_KEY = "twiggy-genie-read-aloud";
+
+/** Everything Genie said in one reply, as one piece of text for reading aloud. */
+function replyText(message: UIMessage | undefined): string {
+  if (!message || message.role !== "assistant") return "";
+  return message.parts.map((part) => (part.type === "text" ? part.text : "")).join("\n");
+}
 
 /** The tool calls in one message part, in the small shape the cards and trace use. */
 function toolCallOf(part: UIMessage["parts"][number]): ToolCall | null {
@@ -47,6 +55,9 @@ export default function GeniePage() {
   const [input, setInput] = useState("");
   const chatKey = useRef<string | null>(null); // where this user's conversation is saved in the browser
   const bottom = useRef<HTMLDivElement>(null);
+  // Read Genie's replies out loud? The choice is remembered in this browser.
+  const [readAloud, setReadAloud] = useState(() => typeof window !== "undefined" && localStorage.getItem(READ_ALOUD_KEY) === "on");
+  const speakReply = useRef<(text: string) => void>(() => {});
 
   // The cart and the memory both change when an order is placed, so they are read together.
   const refreshCart = useCallback(async () => {
@@ -61,6 +72,7 @@ export default function GeniePage() {
     onFinish: ({ messages: conversation }) => {
       if (chatKey.current) localStorage.setItem(chatKey.current, JSON.stringify(conversation));
       void refreshCart();
+      speakReply.current(replyText(conversation.at(-1)));
     },
   });
   const busy = status === "submitted" || status === "streaming";
@@ -99,6 +111,22 @@ export default function GeniePage() {
     void sendMessage({ text: message });
   }
 
+  // Voice: what is heard appears in the message box as it is said, and the
+  // finished sentence is sent like a typed one. A spoken "yes" is therefore
+  // checked by the server exactly like a typed "yes".
+  const voice = useVoice({ whileListening: setInput, onHeard: send });
+
+  // The reply is read aloud only when the customer has switched that on.
+  useEffect(() => {
+    speakReply.current = readAloud ? voice.speak : () => {};
+  }, [readAloud, voice.speak]);
+
+  function toggleReadAloud(on: boolean) {
+    setReadAloud(on);
+    localStorage.setItem(READ_ALOUD_KEY, on ? "on" : "off");
+    if (!on) voice.stopSpeaking();
+  }
+
   function newChat() {
     setMessages([]);
     clearError();
@@ -124,9 +152,17 @@ export default function GeniePage() {
             <h1 className="text-base leading-tight font-bold">Genie</h1>
             <p className="text-xs text-stone-500">Nothing is placed without your yes</p>
           </div>
-          <button type="button" className="btn btn-quiet btn-sm" onClick={newChat} disabled={busy || messages.length === 0}>
-            New chat
-          </button>
+          <div className="flex items-center gap-3">
+            {voice.canSpeak && (
+              <label className="flex cursor-pointer items-center gap-1.5 text-xs text-stone-600 select-none">
+                <input type="checkbox" className="h-3.5 w-3.5 accent-stone-900" checked={readAloud} onChange={(event) => toggleReadAloud(event.target.checked)} />
+                Read replies aloud
+              </label>
+            )}
+            <button type="button" className="btn btn-quiet btn-sm" onClick={newChat} disabled={busy || messages.length === 0}>
+              New chat
+            </button>
+          </div>
         </header>
 
         <div className="flex-1 overflow-y-auto px-4 py-5" aria-live="polite">
@@ -207,6 +243,11 @@ export default function GeniePage() {
           <div ref={bottom} />
         </div>
 
+        {voice.problem && (
+          <p role="alert" className="border-t border-stone-200 px-4 py-2 text-xs text-red-800">
+            {voice.problem}
+          </p>
+        )}
         <form
           className="flex gap-2 border-t border-stone-200 p-3"
           onSubmit={(event) => {
@@ -218,11 +259,21 @@ export default function GeniePage() {
             className="h-11 min-w-0 flex-1 rounded-lg border border-stone-300 bg-white px-3 text-base outline-none placeholder:text-stone-400 focus:border-stone-900 focus:ring-1 focus:ring-stone-900"
             value={input}
             onChange={(event) => setInput(event.target.value)}
-            placeholder="Ask for food, change the cart, or say yes to an order"
+            placeholder={voice.listening ? "Listening…" : "Ask for food, change the cart, or say yes to an order"}
             aria-label="Message to Genie"
             maxLength={500}
             autoFocus
           />
+          {voice.canListen && !busy && (
+            <button
+              type="button"
+              className={`btn h-11 ${voice.listening ? "bg-red-700 text-white hover:bg-red-800" : "btn-quiet"}`}
+              onClick={voice.listening ? voice.stopListening : voice.startListening}
+              aria-pressed={voice.listening}
+            >
+              {voice.listening ? "Stop" : "Speak"}
+            </button>
+          )}
           {busy ? (
             <button type="button" className="btn btn-quiet h-11" onClick={() => void stop()}>
               Stop
