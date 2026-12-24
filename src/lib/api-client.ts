@@ -18,11 +18,14 @@ type ErrorBody = {
 } | null;
 
 /** Call the API. Never throws: a failure comes back as { ok: false, message } ready to show. */
-export async function api<T>(path: string, options: { method?: string; body?: unknown } = {}): Promise<ApiResult<T>> {
+export async function api<T>(
+  path: string,
+  options: { method?: string; body?: unknown; headers?: Record<string, string> } = {},
+): Promise<ApiResult<T>> {
   try {
     const response = await fetch(path, {
       method: options.method ?? (options.body === undefined ? "GET" : "POST"),
-      headers: options.body === undefined ? undefined : { "content-type": "application/json" },
+      headers: { ...(options.body === undefined ? {} : { "content-type": "application/json" }), ...options.headers },
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
     });
     const data = await response.json().catch(() => null);

@@ -28,8 +28,12 @@ function check(name: string, ok: boolean, detail?: unknown) {
 
 type Reply = { status: number; body: any; cookie: string | null };
 
-async function call(method: string, path: string, opts: { token?: string; cookie?: string; body?: unknown } = {}): Promise<Reply> {
-  const headers: Record<string, string> = {};
+async function call(
+  method: string,
+  path: string,
+  opts: { token?: string; cookie?: string; body?: unknown; headers?: Record<string, string> } = {},
+): Promise<Reply> {
+  const headers: Record<string, string> = { ...opts.headers };
   if (opts.token) headers.authorization = `Bearer ${opts.token}`;
   if (opts.cookie) headers.cookie = opts.cookie;
   if (opts.body !== undefined) headers["content-type"] = "application/json";
@@ -238,6 +242,48 @@ async function main() {
   check("a cancellation is pushed within a few seconds", third?.status === "CANCELLED", third);
   check("the server then ends the stream", (await live.next(5_000)) === "END");
   live.close();
+
+  // ---------- group orders: friends add dishes from a link ----------
+  const groupHost = await evalToken({ diet: "veg", allergens: ["peanut"], city: "Bengaluru", budget: 5000 });
+  const outsider = await evalToken({ diet: "nonveg", allergens: [], city: "Bengaluru", budget: 500 });
+  const guestHeader = (key: string) => ({ "x-guest-key": key });
+  const raviKey = "ravi".padEnd(24, "0");
+  const meeraKey = "meera".padEnd(24, "1");
+  const groupPlaces = await call("GET", "/api/restaurants?limit=20", { token: groupHost });
+  const groupPlace = groupPlaces.body.restaurants[0];
+  check("starting a group order needs a login", (await call("POST", "/api/group-orders", { body: { restaurant_id: groupPlace.restaurant_id } })).status === 401);
+  const groupStarted = await call("POST", "/api/group-orders", { token: groupHost, body: { restaurant_id: groupPlace.restaurant_id } });
+  const groupCode = groupStarted.body.code;
+  check("the host starts a group order and gets a link code", groupStarted.status === 201 && typeof groupCode === "string" && groupCode.length >= 16 && groupStarted.body.is_host === true, groupStarted.body);
+  const asGuest = await call("GET", "/api/group-orders/" + groupCode, { headers: guestHeader(raviKey) });
+  check("a friend opens the link without an account", asGuest.status === 200 && asGuest.body.is_host === false && asGuest.body.menu.length > 0, asGuest.body);
+  check("the link shows nothing about the host but a first name", !/allergen|budget|address|email/i.test(JSON.stringify(asGuest.body)), asGuest.body);
+  check("a wrong link code is not found", (await call("GET", "/api/group-orders/not-a-real-groupCode-000")).status === 404);
+  const free = asGuest.body.menu.filter((d: any) => d.available);
+  const barred = asGuest.body.menu.find((d: any) => !d.available);
+  const addPick = (key: string, name: string, dish_id: string, quantity = 1) =>
+    call("POST", "/api/group-orders/" + groupCode + "/items", { headers: guestHeader(key), body: { guest_name: name, dish_id, quantity } });
+  const firstPick = await addPick(raviKey, "Ravi", free[0].dish_id, 2);
+  check("a friend adds a dish", firstPick.status === 201 && firstPick.body.items.length === 1 && firstPick.body.items[0].guest_name === "Ravi" && firstPick.body.items[0].can_remove === true, firstPick.body);
+  const secondPick = await addPick(meeraKey, "  Meera\n  K ", free[0].dish_id, 1);
+  check("another friend adds the same dish; she cannot remove his", secondPick.status === 201 && secondPick.body.items.length === 2 && secondPick.body.items[0].can_remove === false && secondPick.body.items[1].guest_name === "Meera K", secondPick.body);
+  check("a dish needs a name with it", (await addPick(raviKey, "   ", free[0].dish_id)).status === 400);
+  check("a dish from another restaurant is refused", (await addPick(raviKey, "Ravi", "D9999")).status === 404);
+  if (barred) {
+    const refused = await addPick(raviKey, "Ravi", barred.dish_id);
+    check("a dish the host cannot have is refused, without saying why", refused.status === 400 && !/allerg|diet|peanut/i.test(JSON.stringify(refused.body)), refused.body);
+  }
+  const meerasItem = secondPick.body.items[1].item_id;
+  check("a friend cannot remove another friend's pick", (await call("DELETE", "/api/group-orders/" + groupCode + "/items/" + meerasItem, { headers: guestHeader(raviKey) })).status === 404);
+  check("a friend cannot move the list to a cart", (await call("POST", "/api/group-orders/" + groupCode + "/checkout", { headers: guestHeader(raviKey) })).status === 401);
+  check("another signed-in user cannot either", (await call("POST", "/api/group-orders/" + groupCode + "/checkout", { token: outsider })).status === 404);
+  check("the host sees it as their open group order", (await call("GET", "/api/group-orders", { token: groupHost })).body.group_order?.code === groupCode);
+  const movedToCart = await call("POST", "/api/group-orders/" + groupCode + "/checkout", { token: groupHost });
+  check("the host moves the list to their cart, the same dish merged into one line", movedToCart.status === 200 && movedToCart.body.cart.items.length === 1 && movedToCart.body.cart.items[0].quantity === 3, movedToCart.body);
+  check("moving the list orders nothing", JSON.stringify((await call("GET", "/api/orders", { token: groupHost })).body).includes("ord_") === false);
+  check("the cart is the host's own", (await call("GET", "/api/cart", { token: groupHost })).body.item_count === 3 && (await call("GET", "/api/cart", { token: outsider })).body.item_count === 0);
+  check("a closed group order takes no more dishes", (await addPick(raviKey, "Ravi", free[0].dish_id)).status === 409);
+  check("and cannot be moved twice", (await call("POST", "/api/group-orders/" + groupCode + "/checkout", { token: groupHost })).status === 409);
 
   // ---------- sign-up, login, logout ----------
   const email = `check-${Date.now()}@example.com`;
