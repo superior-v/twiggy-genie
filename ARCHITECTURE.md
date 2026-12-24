@@ -32,7 +32,7 @@ Genie, the chat agent, is a fourth way in. It does not get its own path to the s
 
 ## Data model
 
-Eight tables in Postgres (Neon). The definitions are in `src/db/schema.ts`, and the SQL that creates them is in `drizzle/`.
+Ten tables in Postgres (Neon). The definitions are in `src/db/schema.ts`, and the SQL that creates them is in `drizzle/`.
 
 ```
 restaurants 1 ──── * dishes
@@ -44,7 +44,9 @@ users 1 ──── * tokens  │
   ├── * order_previews            (id = the confirmation id)
   │          │ 1
   │          │ 0..1
-  └── * orders 1 ──── * order_items
+  ├── * orders 1 ──── * order_items
+  │
+  └── * group_orders 1 ──── * group_order_items     (a shared list; never an order by itself)
 ```
 
 | Table | What it holds |
@@ -55,6 +57,7 @@ users 1 ──── * tokens  │
 | `cart_items` | The user's cart. One cart per user, from one restaurant at a time. |
 | `order_previews` | A snapshot of the cart made by `preview_order`. Its id is the confirmation id. |
 | `orders`, `order_items` | Placed orders, with dish names and prices copied at order time. |
+| `group_orders`, `group_order_items` | A list friends add to from a shared link, and each friend's picks. It belongs to the host and holds no order. |
 
 ## Auth
 
@@ -145,6 +148,17 @@ Genie remembers what a customer orders, and nothing is stored to make that happe
 - **`suggestForNow` picks up to three dishes** from everything the user could order now: their city, open restaurants, the same diet and allergen check as the cart, and a price within their budget. Dishes that suit the meal time come first, then the higher rating, then the lower price. It never picks the same dish or the same restaurant twice. When too few dishes suit the time (a Jain, gluten-free dinner in Mumbai), well-rated allowed dishes fill the list and are marked `suits_the_time: false`.
 - **Genie is given the result, not the job.** The picked dishes, with their ids, are written into its instructions under "RIGHT NOW". For "what do you recommend?" or "I'm hungry" it offers them and asks which; it adds nothing until the customer chooses. A unit test runs every city, five times of day and four kinds of eater against the dataset and checks that nothing suggested breaks a diet, an allergen, the budget or the open/closed rule.
 - **Also outside Genie:** `GET /api/suggestions`, the MCP tool `get_suggestions`, and a short list on the chat's start screen, each dish with its veg or non-veg mark.
+
+### Group orders
+
+A group order is a list, not an order. The host starts one for a restaurant and gets a link with a random 96-bit code; friends open it without an account and add dishes from that restaurant's menu.
+
+- **The list reaches the cart through `addToCart`.** When the host presses "Move to my cart", each dish goes through the same function the website, Genie and every MCP client use. A dish that has become a problem since it was picked is refused there and reported as left out. After that it is an ordinary cart: preview, confirmation id, yes.
+- **What the link allows:** see the menu and the list, add dishes, remove your own picks (matched by a random key kept in your browser). It does not allow seeing the host's profile, cart, orders or address, or moving the list to a cart.
+- **The host's rules apply to friends' picks,** because the dishes end up in the host's cart and "the cart never holds the user's allergen" is a rule with no exceptions. Such a dish shows as "Not available" with no reason given, so a link never tells its holder what the host is allergic to.
+- **Friends' names never reach the model.** They are shown on the page only; the moved cart contains dish ids and quantities.
+- **Limits:** 40 picks per list, 10 of a dish per pick, one open list per host, and a link stops taking dishes after 24 hours.
+- **Trade-offs:** a friend cannot order something the host's diet forbids, even though the friend would be the one eating it. The page re-reads the list every 5 seconds instead of holding a stream open, since a list changes rarely. There is no rate limit on the link beyond the 40-pick cap. MCP has no group-order tools: the brief fixes the tool names, and a group order ends as a normal cart that the existing tools handle.
 
 ### Voice ordering
 
