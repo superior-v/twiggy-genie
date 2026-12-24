@@ -37,6 +37,11 @@ export function SiteHeader() {
         <nav className="flex items-center gap-2 text-sm">
           {name === undefined ? null : name ? (
             <>
+              {!pathname.startsWith("/group") && (
+                <Link href="/group" className="btn btn-quiet hidden sm:inline-flex">
+                  Order with friends
+                </Link>
+              )}
               {pathname !== "/genie" && (
                 <Link href="/genie" className="btn btn-primary">
                   Ask Genie
