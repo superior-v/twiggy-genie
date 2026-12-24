@@ -27,6 +27,7 @@ Accounts, profiles, the commerce API, the MCP server, Genie and the evals are do
 | G3 Live order tracking | Live: the server pushes each status change to the order card in the chat over server-sent events (`GET /api/orders/{id}/events`). A cancellation shows within about 4 seconds. If the stream cannot be used, the card falls back to asking every 3 seconds. |
 | Bonus: suggestions by time of day | Live: breakfast, lunch, snack, dinner or late-night ideas, picked in code from what the user can order. On the chat start screen, in Genie's answers ("what do you recommend?", "I'm hungry") and as the MCP tool `get_suggestions`. |
 | Bonus: Hinglish | Live: Genie understands requests in Hinglish ("kuch meetha khana hai, 150 ke andar", "do kar do") and answers in Hinglish, and the yes/no check before an order reads "haan" and "nahi" too. Tried by hand in a few conversations, not part of the eval; now and then a reply still comes back in English. |
+| Bonus: voice ordering | Live in Chrome, Edge and Safari: a **Speak** button turns what you say into a chat message, and **Read replies aloud** reads Genie's answers. A spoken "yes" goes through the same server check as a typed one. Uses the browser's own speech features; Firefox has no speech recognition, so the button is hidden there |
 
 ## Test logins
 
@@ -64,7 +65,7 @@ npm run dev                  # http://localhost:3000
 
 | Command | What it does |
 | --- | --- |
-| `npm test` | 135 unit tests: the rules, the search logic checked against the dataset, the memory summary, the order event stream, the time-of-day suggestions, the MCP tool list, Genie's confirmation and price-limit checks and its memory text, and the eval scorer |
+| `npm test` | 139 unit tests: the rules, the search logic checked against the dataset, the memory summary, the order event stream, the time-of-day suggestions, the MCP tool list, Genie's confirmation and price-limit checks and its memory text, and the eval scorer |
 | `npm run check:api` | 64 end-to-end checks against a running server. Add `-- https://twiggy-genie-blond-nine.vercel.app` to check the live site. |
 | `npm run check:mcp` | 65 end-to-end checks of the MCP server, using the official MCP client. Takes the same optional URL. |
 | `npm run genie -- "message" "next message"` | Talk to Genie from the terminal as a fresh test user. Needs a running server and `GEMINI_API_KEY`. |
@@ -86,6 +87,7 @@ Genie is the chat at `/genie` (log in first). Tell it what you want in English o
 - **Remembers what you order.** With past orders, a vague request gets "Your usual from Chaat Hub 1, 1 x Masala Dosa for Rs 343?", and "my usual" or "same as last time" goes straight to the order summary. The memory is worked out from your orders on every request (`src/lib/habits.ts`); a basket becomes "the usual" once it has been ordered twice. If the usual can no longer be ordered (the restaurant closed, or your allergens changed), Genie is told why. Remembering never skips the yes: the summary and the confirmation check are the same as for any order.
 - **Suggests what suits the time.** Ask "what do you recommend?" or just say "I'm hungry", and Genie offers dishes for the meal time in India right now: idli and dosa in the morning, biryani and thali at lunch, chaat in the evening. The dishes are picked by code (`src/lib/suggestions.ts`) from what you can order: your city, open restaurants, your diet, allergens and budget. The same ideas are on the start screen of the chat.
 - **Follows your order live.** After you say yes, the order card in the chat moves from Placed to Delivered by itself. The server pushes each change down one open connection (server-sent events); the page does not keep asking. The simulator is fast on purpose, so a typical order is delivered in about two minutes.
+- **Listens and talks.** Press **Speak** and say your order; the words appear in the message box and are sent when you stop. Tick **Read replies aloud** to hear the answers, with prices read as rupees.
 - **Shows its work.** Every tool call appears as a readable line ("Searched up to ₹300, within 30 min: 5 restaurants"). Click it to see exactly what was sent and what came back. Under each reply is the number of model calls and tokens it took.
 - **Model:** Gemini on the free tier, through the AI SDK. Free models are often busy, so each request goes down a list of five models and skips any that fails or does not start answering within 8 seconds. Set `GENIE_MODELS` to change the list.
 - **If a reply fails half way**, "Try again" continues the turn from the tool calls that had finished. It does not repeat them.
@@ -98,7 +100,7 @@ npm run genie -- --profile '{"diet":"veg","allergens":["peanut"],"city":"Pune","
 npm run genie -- --base https://twiggy-genie-blond-nine.vercel.app "something nice"
 ```
 
-Known limits: when every model on the list is busy, Genie says so and you have to try again. The chat history is kept in your browser, not on the server. Order updates are pushed only to the order card: Genie itself does not speak when an order moves, so the conversation the model sees stays as you left it.
+Known limits: when every model on the list is busy, Genie says so and you have to try again. The chat history is kept in your browser, not on the server. Order updates are pushed only to the order card: Genie itself does not speak when an order moves, so the conversation the model sees stays as you left it. Voice input is tuned to Indian English (`en-IN`), so pure Hindi is recognised poorly, and in Chrome the browser sends the audio to its own speech service to turn it into text; our server only ever receives the text.
 
 ## Evals
 
@@ -305,3 +307,4 @@ Errors look like `{"error": {"code": "ALLERGEN_CONFLICT", "message": "..."}}`.
 | 23 Dec | Claude Code | Drafting live order tracking: the event timing and its unit tests, the server-sent events route, the order card that listens to it and its fallback, and the stream checks in `check:api`; testing the card in a headless browser and measuring how late updates arrive |
 | 23 Dec | Claude Code | Drafting the time-of-day suggestions: the meal-time table and picking rules with unit tests against the dataset, the `get_suggestions` tool and route, the lines in Genie's instructions and the cards on the chat start screen; testing in scripted conversations and re-running 17 of the sample intents; from that run, limiting the memory rules to customers with past orders and rewording the second confirmation |
 | 23 Dec | Claude Code | Reworking the look of every page: one text font, flat cards, a plain wordmark, the veg and non-veg mark beside dishes, the order tracker as a five-part bar, and phone-width layouts. Its first version used a star logo, gradients and emoji; I rejected that and had the decoration removed. No API, MCP or Genie behaviour changed, apart from `veg_type` being added to each suggestion |
+| 24 Dec | Claude Code | Drafting voice ordering: the hook around the browser's speech recognition and speech synthesis, the function that makes a reply readable aloud and its unit tests, and the Speak button and read-aloud switch on the chat page; testing the wiring with a stand-in microphone |

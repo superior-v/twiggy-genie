@@ -146,6 +146,15 @@ Genie remembers what a customer orders, and nothing is stored to make that happe
 - **Genie is given the result, not the job.** The picked dishes, with their ids, are written into its instructions under "RIGHT NOW". For "what do you recommend?" or "I'm hungry" it offers them and asks which; it adds nothing until the customer chooses. A unit test runs every city, five times of day and four kinds of eater against the dataset and checks that nothing suggested breaks a diet, an allergen, the budget or the open/closed rule.
 - **Also outside Genie:** `GET /api/suggestions`, the MCP tool `get_suggestions`, and a short list on the chat's start screen, each dish with its veg or non-veg mark.
 
+### Voice ordering
+
+Voice is a thin layer in the browser (`src/components/genie/voice.ts`); the server does not know it exists.
+
+- **Speech in:** the browser's speech recognition (`en-IN`) turns one spoken sentence into text. The text is shown in the message box as it is heard and sent through the normal chat when the sentence ends.
+- **Speech out:** when a turn finishes, the reply's text is read with the browser's speech synthesis, after `speakableText` removes markdown signs and order ids and turns "Rs 286" into "286 rupees". It is off until the customer switches it on, and the choice is kept in the browser.
+- **Why nothing changes on the server:** a spoken "yes" arrives as the same text as a typed "yes", so the confirmation id, the second ask above Rs 2,000 and every cart rule apply unchanged. A misheard word can at worst produce an order summary the customer then declines.
+- **Trade-off:** no audio model of our own means no cost and no new endpoint, but quality depends on the browser, and Firefox has no speech recognition (the Speak button is hidden there).
+
 ### Live order tracking
 
 The order card in the chat is pushed to; it does not poll.
