@@ -54,6 +54,25 @@ export function mergePicks(items: Pick<GroupItemRow, "dishId" | "quantity">[]): 
 }
 
 /**
+ * Who owes what: one line per person, in the order they first added a dish.
+ * People are told apart by their key, so two friends called Ravi get a line each.
+ * The amounts always add up to the list's total.
+ */
+export function splitBill(
+  lines: { guestKey: string; guestName: string; quantity: number; lineTotal: number }[],
+  viewerKey: string | null,
+): { name: string; dishes: number; amount: number; is_you: boolean }[] {
+  const shares = new Map<string, { name: string; dishes: number; amount: number; is_you: boolean }>();
+  for (const line of lines) {
+    const share = shares.get(line.guestKey) ?? { name: line.guestName, dishes: 0, amount: 0, is_you: viewerKey !== null && viewerKey === line.guestKey };
+    share.dishes += line.quantity;
+    share.amount += line.lineTotal;
+    shares.set(line.guestKey, share);
+  }
+  return [...shares.values()];
+}
+
+/**
  * The group order as the page shows it.
  * `viewerKey` marks which picks the viewer may remove; the host may remove any.
  * A dish the host cannot have is listed as not available, without saying why:
@@ -93,6 +112,13 @@ export function groupView(input: {
     host_name: host.name.split(" ")[0],
     restaurant: { restaurant_id: restaurant.id, name: restaurant.name, cuisine: restaurant.cuisine, is_open: restaurant.isOpen },
     items: lines,
+    shares: splitBill(
+      items.flatMap((item) => {
+        const dish = catalogue.dishes.get(item.dishId);
+        return dish ? [{ guestKey: item.guestKey, guestName: item.guestName, quantity: item.quantity, lineTotal: dish.price * item.quantity }] : [];
+      }),
+      viewerKey,
+    ),
     item_count: lines.reduce((sum, line) => sum + line.quantity, 0),
     total: lines.reduce((sum, line) => sum + line.line_total, 0),
     menu: (catalogue.dishesByRestaurant.get(restaurant.id) ?? []).map((dish: Dish) => ({

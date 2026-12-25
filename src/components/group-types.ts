@@ -16,6 +16,7 @@ export type GroupOrder = {
     line_total: number;
     can_remove: boolean;
   }[];
+  shares: { name: string; dishes: number; amount: number; is_you: boolean }[];
   item_count: number;
   total: number;
   menu: { dish_id: string; name: string; price: number; veg_type: "veg" | "egg" | "nonveg"; available: boolean }[];

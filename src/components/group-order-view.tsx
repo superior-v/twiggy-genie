@@ -110,6 +110,11 @@ export function GroupOrderView() {
         <p className="mt-2 text-sm leading-6 text-stone-600">
           Nothing has been ordered yet. Open Genie and say “place my order” to see the summary and confirm.
         </p>
+        {group && group.shares.length > 0 && (
+          <div className="mt-5 rounded-xl border border-stone-200 bg-white p-4">
+            <BillSplit group={group} heading="Who owes what, before anything left out" />
+          </div>
+        )}
         {moved.skipped.length > 0 && (
           <div className="notice-error mt-5">
             <p className="font-semibold">Left out:</p>
@@ -229,6 +234,7 @@ export function GroupOrderView() {
                   <span>Total</span>
                   <span className="tabular-nums">{rupees(group.total)}</span>
                 </p>
+                <BillSplit group={group} />
               </>
             )}
             {group.is_host && group.is_open && (
@@ -244,6 +250,44 @@ export function GroupOrderView() {
           </section>
         </aside>
       </div>
+    </div>
+  );
+}
+
+/** Who owes what. Shown once two people have added dishes; the text can be copied into a group chat. */
+function BillSplit({ group, heading = "Who owes what" }: { group: GroupOrder; heading?: string }) {
+  const [copied, setCopied] = useState(false);
+  if (group.shares.length < 2) return null;
+
+  async function copy() {
+    const parts = group.shares.map((share) => `${share.name} ${rupees(share.amount)}`).join(", ");
+    await navigator.clipboard.writeText(`${group.restaurant.name}: ${parts}. Total ${rupees(group.total)}.`);
+    setCopied(true);
+  }
+
+  return (
+    <div className="mt-4">
+      <div className="flex items-baseline justify-between gap-3">
+        <h3 className="text-xs font-bold text-stone-900">{heading}</h3>
+        <button type="button" className="text-xs text-stone-500 underline underline-offset-2 hover:text-stone-900" onClick={() => void copy()}>
+          {copied ? "Copied" : "Copy"}
+        </button>
+      </div>
+      <ul className="mt-1.5 flex flex-col gap-1">
+        {group.shares.map((share, index) => (
+          <li key={index} className="flex justify-between gap-3 text-sm">
+            <span className="min-w-0 truncate">
+              {share.name}
+              {share.is_you && <span className="text-stone-500"> (you)</span>}
+              <span className="text-stone-500">
+                {" · "}
+                {share.dishes} {share.dishes === 1 ? "dish" : "dishes"}
+              </span>
+            </span>
+            <span className="tabular-nums">{rupees(share.amount)}</span>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

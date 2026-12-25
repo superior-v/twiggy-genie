@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { User } from "./auth";
 import { buildCatalogue, type Dish, type Restaurant } from "./catalogue";
-import { cleanGuestName, GROUP_OPEN_HOURS, groupIsOpen, groupView, mergePicks } from "./group-orders";
+import { cleanGuestName, GROUP_OPEN_HOURS, groupIsOpen, groupView, mergePicks, splitBill } from "./group-orders";
 
 const restaurant = { id: "R001", name: "Test Kitchen", cuisine: "North Indian", city: "Pune", isOpen: true } as Restaurant;
 const dish = (id: string, name: string, price: number, vegType: string, allergens: string[]) =>
@@ -47,6 +47,29 @@ describe("mergePicks", () => {
   });
 });
 
+describe("splitBill", () => {
+  const lines = [
+    { guestKey: "key-ravi", guestName: "Ravi", quantity: 1, lineTotal: 200 },
+    { guestKey: "key-meera", guestName: "Meera", quantity: 2, lineTotal: 400 },
+    { guestKey: "key-ravi", guestName: "Ravi", quantity: 1, lineTotal: 250 },
+    { guestKey: "key-ravi-2", guestName: "Ravi", quantity: 1, lineTotal: 80 },
+  ];
+
+  it("gives one line per person, adding up their dishes", () => {
+    expect(splitBill(lines, null)).toEqual([
+      { name: "Ravi", dishes: 2, amount: 450, is_you: false },
+      { name: "Meera", dishes: 2, amount: 400, is_you: false },
+      { name: "Ravi", dishes: 1, amount: 80, is_you: false }, // another Ravi, on another phone
+    ]);
+  });
+
+  it("adds up to the total and marks the viewer's own line", () => {
+    const shares = splitBill(lines, "key-meera");
+    expect(shares.reduce((sum, share) => sum + share.amount, 0)).toBe(930);
+    expect(shares.filter((share) => share.is_you).map((share) => share.name)).toEqual(["Meera"]);
+  });
+});
+
 describe("groupView", () => {
   const base = { group, host, items, catalogue, now: soon };
 
@@ -56,6 +79,7 @@ describe("groupView", () => {
     expect(view.item_count).toBe(3);
     expect(view.items.map((line) => line.guest_name)).toEqual(["Ravi", "Meera"]);
     expect(view.host_name).toBe("Asha");
+    expect(view.shares.map((share) => [share.name, share.amount])).toEqual([["Ravi", 200], ["Meera", 400]]);
   });
 
   it("marks dishes the host cannot have as not available, without a reason", () => {
