@@ -94,3 +94,281 @@ body {
     @apply rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800;
   }
 }
+
+/* ---------- Genie, the character (src/components/genie/character.tsx) ----------
+   One SVG of flat shapes. `data-mood` on the SVG decides which eyes and mouth
+   are shown and what moves. Lengths inside the SVG are in its own units. */
+.genie {
+  --look-x: 0;
+  --look-y: 0;
+  display: block;
+  overflow: visible;
+}
+.genie * {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.genie-button {
+  display: block;
+  cursor: pointer;
+  border-radius: 1rem;
+  outline-offset: 4px;
+}
+.genie-button:focus-visible {
+  outline: 2px solid var(--color-stone-900);
+}
+
+/* Always: it hovers, its shadow breathes with it, it blinks, its eyes follow the pointer. */
+.genie-float {
+  animation: genie-float 4s ease-in-out infinite;
+}
+.genie-shadow {
+  animation: genie-shadow 4s ease-in-out infinite;
+}
+.genie-tail {
+  transform-origin: 50% 0%;
+  animation: genie-sway 4s ease-in-out infinite;
+}
+.genie-eyes {
+  transform: translate(calc(var(--look-x) * 1px), calc(var(--look-y) * 1px));
+  transition: transform 0.15s ease-out;
+}
+.genie-eye {
+  animation: genie-blink 5s infinite;
+}
+.genie-eye-right {
+  animation-delay: 0.04s;
+}
+.genie-hand {
+  transition: transform 0.25s ease;
+}
+
+/* Only one pair of eyes and one mouth is shown at a time. */
+.genie-eyes-happy,
+.genie-eyes-closed,
+.genie-mouth-flat,
+.genie-mouth-talk,
+.genie-mouth-dots,
+.genie-ring {
+  display: none;
+}
+
+/* Listening: rings leave the antenna, the eyes open wide. */
+.genie[data-mood="listening"] .genie-ring {
+  display: inline;
+  animation: genie-ring 1.4s ease-out infinite;
+}
+.genie[data-mood="listening"] .genie-ring-late {
+  animation-delay: 0.7s;
+}
+.genie[data-mood="listening"] .genie-eye {
+  animation: none;
+  transform: scaleY(1.18);
+}
+
+/* Thinking: the eyes wander along the top of the screen, dots where the mouth was. */
+.genie[data-mood="thinking"] .genie-eyes {
+  animation: genie-ponder 2.4s ease-in-out infinite;
+}
+.genie[data-mood="thinking"] .genie-mouth-smile {
+  display: none;
+}
+.genie[data-mood="thinking"] .genie-mouth-dots {
+  display: inline;
+}
+.genie[data-mood="thinking"] .genie-dot {
+  animation: genie-dot 1.2s ease-in-out infinite;
+}
+.genie[data-mood="thinking"] .genie-dot-2 {
+  animation-delay: 0.15s;
+}
+.genie[data-mood="thinking"] .genie-dot-3 {
+  animation-delay: 0.3s;
+}
+.genie[data-mood="thinking"] .genie-bulb {
+  animation: genie-pulse 1.2s ease-in-out infinite;
+}
+
+/* Speaking: the mouth becomes three bars that move like a voice. */
+.genie[data-mood="speaking"] .genie-mouth-smile {
+  display: none;
+}
+.genie[data-mood="speaking"] .genie-mouth-talk {
+  display: inline;
+}
+.genie[data-mood="speaking"] .genie-bar {
+  animation: genie-talk 0.5s ease-in-out infinite;
+}
+.genie[data-mood="speaking"] .genie-bar-2 {
+  animation-delay: 0.12s;
+}
+.genie[data-mood="speaking"] .genie-bar-3 {
+  animation-delay: 0.24s;
+}
+
+/* Happy: smiling eyes, hands up, two small hops. */
+.genie[data-mood="happy"] .genie-eyes-open {
+  display: none;
+}
+.genie[data-mood="happy"] .genie-eyes-happy {
+  display: inline;
+}
+.genie[data-mood="happy"] .genie-float {
+  animation:
+    genie-hop 0.45s ease-out 2,
+    genie-float 4s ease-in-out 0.9s infinite;
+}
+.genie[data-mood="happy"] .genie-hand {
+  transform: translateY(-16px);
+}
+
+/* Sorry: the eyes tilt, the smile turns over. */
+.genie[data-mood="sorry"] .genie-eye {
+  animation: none;
+}
+.genie[data-mood="sorry"] .genie-eye-left {
+  transform: rotate(20deg) scaleY(0.85);
+}
+.genie[data-mood="sorry"] .genie-eye-right {
+  transform: rotate(-20deg) scaleY(0.85);
+}
+.genie[data-mood="sorry"] .genie-mouth-smile {
+  display: none;
+}
+.genie[data-mood="sorry"] .genie-mouth-flat {
+  display: inline;
+}
+
+/* Shy: while a password is typed it shuts its eyes and covers its face. */
+.genie[data-mood="shy"] .genie-eyes-open {
+  display: none;
+}
+.genie[data-mood="shy"] .genie-eyes-closed {
+  display: inline;
+}
+.genie[data-mood="shy"] .genie-eyes {
+  transform: none;
+}
+.genie[data-mood="shy"] .genie-hand-left {
+  transform: translate(21px, -48px) scale(1.35);
+}
+.genie[data-mood="shy"] .genie-hand-right {
+  transform: translate(-21px, -48px) scale(1.35);
+}
+
+/* Pressed: one wave of the right hand. */
+.genie[data-wave="on"] .genie-hand-right {
+  animation: genie-wave 1s ease-in-out;
+}
+.genie[data-wave="on"] .genie-float {
+  animation: genie-hop 0.45s ease-out 1;
+}
+
+@keyframes genie-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+@keyframes genie-shadow {
+  0%,
+  100% {
+    transform: scaleX(1);
+  }
+  50% {
+    transform: scaleX(0.84);
+  }
+}
+@keyframes genie-sway {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(-2.5deg);
+  }
+}
+@keyframes genie-blink {
+  0%,
+  46%,
+  50%,
+  100% {
+    transform: scaleY(1);
+  }
+  48% {
+    transform: scaleY(0.1);
+  }
+}
+@keyframes genie-ring {
+  from {
+    transform: scale(1);
+    opacity: 0.8;
+  }
+  to {
+    transform: scale(2.8);
+    opacity: 0;
+  }
+}
+@keyframes genie-ponder {
+  0%,
+  100% {
+    transform: translate(-3px, -3px);
+  }
+  50% {
+    transform: translate(3px, -3px);
+  }
+}
+@keyframes genie-dot {
+  0%,
+  60%,
+  100% {
+    opacity: 0.3;
+  }
+  30% {
+    opacity: 1;
+  }
+}
+@keyframes genie-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.25);
+  }
+}
+@keyframes genie-talk {
+  0%,
+  100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+@keyframes genie-hop {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  45% {
+    transform: translateY(-9px);
+  }
+}
+@keyframes genie-wave {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  20%,
+  60% {
+    transform: translate(7px, -27px);
+  }
+  40%,
+  80% {
+    transform: translate(-1px, -30px);
+  }
+}
