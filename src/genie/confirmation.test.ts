@@ -34,6 +34,11 @@ describe("isExplicitYes", () => {
     }
   });
 
+  it("understands yes and no in Hindi script, as the microphone writes them", () => {
+    for (const said of ["हाँ", "हां, वही मंगा दो", "जी हाँ", "ठीक है", "ऑर्डर कर दो", "यस"]) expect(isExplicitYes(said)).toBe(true);
+    for (const said of ["नहीं", "हाँ नहीं रुको", "मत करो", "बाद में", "ना", "क्या है इसमें"]) expect(isExplicitYes(said)).toBe(false);
+  });
+
   it("treats a mixed message as not a yes", () => {
     expect(isExplicitYes("yes but wait")).toBe(false);
     expect(isExplicitYes("ok, cancel it")).toBe(false);

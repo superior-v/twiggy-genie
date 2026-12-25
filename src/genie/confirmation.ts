@@ -11,12 +11,19 @@ const NEGATIVE =
 const AFFIRMATIVE =
   /\b(yes|yeah|yep|yup|ya|sure|ok|okay|confirm|confirmed|go ahead|proceed|place (it|the order|my order|order)|order it|do it|book it|haan|han|haa|ji|theek hai|thik hai|kar do|kardo|kar dijiye|chalega|done)\b|👍|✅/i;
 
+// The same in Hindi script, which is what the microphone gives when the
+// customer speaks Hindi. "\b" only knows English letters, so these patterns
+// mark the edges of a word themselves. A "no" word anywhere is enough to refuse.
+const HINDI_NEGATIVE = /नहीं|नही|नहि|मत|रुक|कैंसल|कैन्सल|बाद में|ना(?=$|[\s,.!?।])/;
+const HINDI_AFFIRMATIVE =
+  /(?:^|[\s,.!?।])(हाँ|हां|हा|जी|यस|ओके|ठीक है|ठीक|कर दो|करदो|कर दीजिए|मंगा दो|मँगा दो|मंगवा दो|चलेगा)(?=$|[\s,.!?।])/;
+
 /** True only when the customer's message clearly agrees. When unsure it is false, and Genie asks again. */
 export function isExplicitYes(text: string): boolean {
   const message = text.trim();
   if (message.length === 0 || message.length > 200) return false;
-  if (NEGATIVE.test(message)) return false;
-  return AFFIRMATIVE.test(message);
+  if (NEGATIVE.test(message) || HINDI_NEGATIVE.test(message)) return false;
+  return AFFIRMATIVE.test(message) || HINDI_AFFIRMATIVE.test(message);
 }
 
 /** What the conversation so far says about ordering. Built by readConversation in history.ts. */
