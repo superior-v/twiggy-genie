@@ -1,4 +1,4 @@
-// Tests for the time-of-day suggestions, run against the real dataset.
+// Tests for the time-of-day and weather suggestions, run against the real dataset.
 
 import { readFileSync } from "node:fs";
 
@@ -7,7 +7,8 @@ import { describe, expect, it } from "vitest";
 import { buildCatalogue, type Dish, type Restaurant } from "./catalogue";
 import { CITIES, CITY_CENTRES, type City } from "./cities";
 import { checkDishForUser, type Diet } from "./rules";
-import { dishBaseName, hourInIndia, MEAL_TIMES, mealTimeAt, suggestForNow, type Eater } from "./suggestions";
+import { dishBaseName, hourInIndia, MEAL_TIMES, mealTimeAt, suggestForNow, WEATHER_DISHES, type Eater } from "./suggestions";
+import { previewWeather, type Weather } from "./weather";
 
 type RawRestaurant = Omit<Restaurant, "openHours" | "isOpen" | "priceBand"> & { open_hours: string; is_open: boolean; price_band: number };
 type RawDish = Pick<Dish, "id" | "name" | "allergens" | "price" | "rating"> & {
@@ -118,5 +119,82 @@ describe("suggestForNow", () => {
 
   it("suggests nothing when nothing fits the budget", () => {
     expect(suggestForNow(eater("Delhi", "veg", [], 1), catalogue, ist(13)).suggestions).toEqual([]);
+  });
+});
+
+describe("suggestForNow with the weather", () => {
+  const KINDS = ["rainy", "hot", "cold"] as const;
+  const real = (kind: Weather["kind"]): Weather => ({ kind, summary: `Test weather in a city`, temp_c: 25, preview: false });
+
+  it("only lists weather dishes that exist in the dataset", () => {
+    const known = new Set(dishRows.map((d) => dishBaseName(d.name)));
+    for (const kind of KINDS) for (const name of WEATHER_DISHES[kind]) expect(known.has(name), `${kind}: ${name}`).toBe(true);
+  });
+
+  it("keeps the first place for a dish that suits the weather, and says which weather", () => {
+    const user = eater("Bengaluru", "nonveg");
+    for (const kind of KINDS) {
+      const answer = suggestForNow(user, catalogue, ist(13), real(kind));
+      expect(answer.weather?.kind).toBe(kind);
+      expect(answer.suggestions).toHaveLength(3);
+      expect(answer.suggestions[0].suits_the_weather, kind).toBe(true);
+      expect(WEATHER_DISHES[kind]).toContain(dishBaseName(answer.suggestions[0].name));
+    }
+  });
+
+  it("prefers a weather dish that also suits the meal time", () => {
+    // Medu Vada, Masala Dosa and Aloo Paratha are breakfast dishes and rain dishes.
+    const [first] = suggestForNow(eater("Chennai", "veg"), catalogue, ist(8), real("rainy")).suggestions;
+    expect([first.suits_the_time, first.suits_the_weather]).toEqual([true, true]);
+  });
+
+  it("changes nothing in mild weather, with no weather, or for the other places in the list", () => {
+    const user = eater("Mumbai", "veg", ["peanut"]);
+    const plain = suggestForNow(user, catalogue, ist(20));
+    expect(plain.weather).toBeNull();
+    expect(plain.suggestions.every((s) => !s.suits_the_weather)).toBe(true);
+    expect(suggestForNow(user, catalogue, ist(20), real("mild")).suggestions).toEqual(plain.suggestions);
+    // In the cold, the places after the first still come from the time-of-day order.
+    const cold = suggestForNow(user, catalogue, ist(20), real("cold")).suggestions;
+    const others = plain.suggestions.map((s) => s.dish_id);
+    expect(cold.slice(1).every((s) => others.includes(s.dish_id) || s.suits_the_time)).toBe(true);
+  });
+
+  it("never breaks the user's rules for the weather: every city, weather, meal time and four kinds of eater", () => {
+    const eaters: [Diet, string[], number][] = [["veg", ["peanut"], 500], ["jain", ["gluten"], 400], ["nonveg", ["shellfish", "dairy"], 300], ["eggetarian", ["egg"], 250]];
+    let checked = 0;
+    let weatherPicks = 0;
+    for (const city of CITIES) {
+      for (const kind of KINDS) {
+        for (const hour of [8, 13, 17, 21, 1]) {
+          for (const [diet, allergens, budget] of eaters) {
+            const user = eater(city, diet, allergens, budget);
+            const { suggestions } = suggestForNow(user, catalogue, ist(hour), real(kind));
+            expect(suggestions.length, `${city} ${kind} ${hour}h ${diet}`).toBeGreaterThan(0);
+            for (const s of suggestions) {
+              const dish = catalogue.dishes.get(s.dish_id)!;
+              const restaurant = catalogue.restaurants.get(s.restaurant_id)!;
+              expect(checkDishForUser(user, dish).allowed, `${s.name} for ${diet} ${allergens}`).toBe(true);
+              expect(dish.price).toBeLessThanOrEqual(budget);
+              expect(restaurant.city).toBe(city);
+              expect(restaurant.isOpen).toBe(true);
+              expect(s.suits_the_weather).toBe(WEATHER_DISHES[kind].includes(dishBaseName(s.name)));
+              checked++;
+            }
+            expect(new Set(suggestions.map((s) => s.restaurant_id)).size).toBe(suggestions.length);
+            expect(new Set(suggestions.map((s) => dishBaseName(s.name))).size).toBe(suggestions.length);
+            if (suggestions[0].suits_the_weather) weatherPicks++;
+          }
+        }
+      }
+    }
+    expect(checked).toBeGreaterThan(900);
+    expect(weatherPicks).toBeGreaterThan(300); // almost every eater gets a weather pick
+  });
+
+  it("carries a preview through, marked as a preview", () => {
+    const answer = suggestForNow(eater("Pune", "veg"), catalogue, ist(13), previewWeather("hot"));
+    expect(answer.weather).toEqual({ kind: "hot", summary: "If it were a hot day", temp_c: null, preview: true });
+    expect(answer.suggestions[0].suits_the_weather).toBe(true);
   });
 });

@@ -8,6 +8,7 @@ import { z } from "zod";
 
 import { DIETS, VEG_TYPES } from "../db/schema";
 import { ORDER_STATUSES } from "../lib/rules";
+import { WEATHER_KINDS } from "../lib/weather";
 
 const Dish = z.object({
   dish_id: z.string().describe("Use this id with add_to_cart."),
@@ -164,6 +165,15 @@ export const PreferencesOutput = z.object({
 export const SuggestionsOutput = z.object({
   meal: z.object({ key: z.enum(["breakfast", "lunch", "snacks", "dinner", "late_night"]), label: z.string() }).describe("The meal time in India right now."),
   local_time: z.string().describe("The time in India, for example 1:30 pm."),
+  weather: z
+    .object({
+      kind: z.enum(WEATHER_KINDS),
+      summary: z.string().describe("For example: Raining, 22°C in Mumbai."),
+      temp_c: z.number().nullable(),
+      preview: z.boolean().describe("True only for a what-if, never for the real weather."),
+    })
+    .nullable()
+    .describe("The weather in the user's city now, from Open-Meteo. Null when it could not be read; the suggestions then go by the time of day alone."),
   suggestions: z.array(
     z.object({
       dish_id: z.string(),
@@ -175,6 +185,7 @@ export const SuggestionsOutput = z.object({
       rating: z.number(),
       eta_minutes: z.number(),
       suits_the_time: z.boolean().describe("False for a well-rated dish that fills the list when too few dishes suit the meal time."),
+      suits_the_weather: z.boolean().describe("True for a dish that suits the weather: hot and fried in rain, light on a hot day, rich and warm in the cold."),
     }),
   ),
 });

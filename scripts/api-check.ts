@@ -223,6 +223,28 @@ async function main() {
   check("suggestions name the meal time and stay within the budget", ideas.status === 200 && typeof ideas.body.meal?.key === "string" && ideas.body.suggestions.length > 0 && ideas.body.suggestions.every((s: any) => s.price <= 500), ideas.body);
   check("suggestions need a login", (await call("GET", "/api/suggestions")).status === 401);
 
+  // ---------- suggestions for the weather ----------
+  // The real weather comes from an outside service, so it may be missing: either answer is right.
+  const sky = ideas.body.weather;
+  check(
+    "suggestions carry the real weather, or null when it could not be read",
+    sky === null || (["rainy", "hot", "cold", "mild"].includes(sky?.kind) && sky.preview === false && typeof sky.temp_c === "number"),
+    sky,
+  );
+  console.log(`        weather now: ${sky ? sky.summary : "not available, going by the time of day"}`);
+  for (const kind of ["rainy", "hot", "cold"]) {
+    const asIf = await call("GET", `/api/suggestions?weather=${kind}`, { token: shellfish });
+    check(
+      `a ${kind} preview puts a dish for that weather first, inside the budget`,
+      asIf.status === 200 && asIf.body.weather?.kind === kind && asIf.body.weather.preview === true && asIf.body.suggestions[0]?.suits_the_weather === true && asIf.body.suggestions.every((s: any) => s.price <= 500),
+      asIf.body,
+    );
+  }
+  const mild = await call("GET", "/api/suggestions?weather=mild", { token: shellfish });
+  check("mild weather picks nothing for the weather", mild.status === 200 && mild.body.suggestions.every((s: any) => s.suits_the_weather === false), mild.body);
+  const odd = await call("GET", "/api/suggestions?weather=snowing-sideways", { token: shellfish });
+  check("an unknown weather word is ignored, not an error", odd.status === 200 && odd.body.weather?.preview !== true, odd.body);
+
   // ---------- live order tracking (server-sent events) ----------
   const liveId = bigPlaced.body.order_id;
   const events = `/api/orders/${liveId}/events`;
