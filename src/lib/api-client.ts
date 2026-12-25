@@ -4,6 +4,7 @@ export type Profile = {
   id: string;
   name: string;
   email: string | null;
+  is_guest?: boolean;
   diet: "veg" | "jain" | "eggetarian" | "nonveg";
   allergens: string[];
   city: string;

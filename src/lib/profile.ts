@@ -42,12 +42,18 @@ export function resolveProfile(input: z.infer<typeof ProfileInput>) {
   };
 }
 
+/** A guest ("try it without signing up"): no email, and not made by the test endpoint. */
+export function isGuest(user: Pick<User, "email" | "isEval">): boolean {
+  return user.email === null && !user.isEval;
+}
+
 /** The profile as returned by the API. Never includes the password hash. */
 export function publicProfile(user: User) {
   return {
     id: user.id,
     name: user.name,
     email: user.email,
+    is_guest: isGuest(user),
     diet: user.diet,
     allergens: user.allergens,
     city: user.city,
