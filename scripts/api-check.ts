@@ -267,6 +267,15 @@ async function main() {
   check("a friend adds a dish", firstPick.status === 201 && firstPick.body.items.length === 1 && firstPick.body.items[0].guest_name === "Ravi" && firstPick.body.items[0].can_remove === true, firstPick.body);
   const secondPick = await addPick(meeraKey, "  Meera\n  K ", free[0].dish_id, 1);
   check("another friend adds the same dish; she cannot remove his", secondPick.status === 201 && secondPick.body.items.length === 2 && secondPick.body.items[0].can_remove === false && secondPick.body.items[1].guest_name === "Meera K", secondPick.body);
+  const split = (await call("GET", "/api/group-orders/" + groupCode, { headers: guestHeader(meeraKey) })).body;
+  check(
+    "the bill is split per person, adds up to the total, and marks the viewer's line",
+    split.shares?.length === 2 &&
+      split.shares.reduce((sum: number, share: any) => sum + share.amount, 0) === split.total &&
+      split.shares[0].name === "Ravi" && split.shares[0].dishes === 2 && split.shares[1].is_you === true && split.shares[0].is_you === false,
+    split.shares,
+  );
+  check("the split does not give out anyone's key", !JSON.stringify(split).includes(raviKey));
   check("a dish needs a name with it", (await addPick(raviKey, "   ", free[0].dish_id)).status === 400);
   check("a dish from another restaurant is refused", (await addPick(raviKey, "Ravi", "D9999")).status === 404);
   if (barred) {
@@ -285,11 +294,26 @@ async function main() {
   check("a closed group order takes no more dishes", (await addPick(raviKey, "Ravi", free[0].dish_id)).status === 409);
   check("and cannot be moved twice", (await call("POST", "/api/group-orders/" + groupCode + "/checkout", { token: groupHost })).status === 409);
 
+  // ---------- guest session ----------
+  const guest = await call("POST", "/api/auth/guest");
+  check("a guest session starts without sign-up", guest.status === 201 && !!guest.cookie && guest.body.user?.is_guest === true && guest.body.user?.email === null, guest.body);
+  check("a guest gets the sample profile", guest.body.user?.diet === "veg" && guest.body.user?.allergens?.includes("peanut") && guest.body.user?.city === "Bengaluru");
+  const sameGuest = await call("POST", "/api/auth/guest", { cookie: guest.cookie! });
+  check("asking again while signed in keeps the same guest", sameGuest.status === 200 && sameGuest.body.user?.id === guest.body.user?.id);
+  const guestChange = await call("PATCH", "/api/me", { cookie: guest.cookie!, body: { diet: "nonveg", allergens: [] } });
+  check("a guest can change the food rules", guestChange.status === 200 && guestChange.body.user?.diet === "nonveg" && guestChange.body.user?.is_guest === true);
+  const guestToken = await call("POST", "/api/tokens", { cookie: guest.cookie! });
+  check("a guest's API token works while the guest exists", (await call("GET", "/api/me", { token: guestToken.body.token })).status === 200);
+  await call("POST", "/api/auth/logout", { cookie: guest.cookie! });
+  check("logging out ends the guest session", (await call("GET", "/api/me", { cookie: guest.cookie! })).status === 401);
+  check("and deletes the guest account: its other token stops working too", (await call("GET", "/api/me", { token: guestToken.body.token })).status === 401);
+
   // ---------- sign-up, login, logout ----------
   const email = `check-${Date.now()}@example.com`;
   const account = { name: "Check User", email, password: "correct horse battery", diet: "Jain", allergens: ["Milk"], city: "bombay" };
   const signup = await call("POST", "/api/auth/signup", { body: account });
   check("sign-up creates an account and a session cookie", signup.status === 201 && !!signup.cookie && signup.body.user.diet === "jain" && signup.body.user.city === "Mumbai" && signup.body.user.allergens[0] === "dairy", signup.body);
+  check("an account is not marked as a guest", signup.body.user.is_guest === false);
   check("sign-up never returns the password hash", !JSON.stringify(signup.body).includes("scrypt"));
   check("the same email cannot sign up twice", (await call("POST", "/api/auth/signup", { body: account })).status === 409);
   check("a short password is rejected", (await call("POST", "/api/auth/signup", { body: { ...account, email: `x-${email}`, password: "short" } })).status === 400);
