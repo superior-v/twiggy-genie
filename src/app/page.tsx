@@ -22,6 +22,34 @@ const STEPS = [
   },
 ];
 
+// Four more ways to order, each with where to try it.
+const MORE_WAYS = [
+  {
+    title: "Talk to it",
+    body: "Press Speak in the chat and say your order. With Read replies aloud and Hands-free on, a whole order needs no typing. Hindi works too.",
+    href: "/genie",
+    link: "Open the chat",
+  },
+  {
+    title: "Say it in Hinglish",
+    body: "“Kuch meetha khana hai, 150 ke andar.” Genie answers in Hinglish, and “haan” is your yes.",
+    href: "/genie",
+    link: "Try it in the chat",
+  },
+  {
+    title: "Order with friends",
+    body: "Start a list and send the link. Friends add dishes without an account, and you see who owes what.",
+    href: "/group",
+    link: "Start a group order",
+  },
+  {
+    title: "Ideas for right now",
+    body: "The chat opens with three dishes for the meal time and the weather in your city. Press Rain, Heat or Cold to see the picks change.",
+    href: "/genie",
+    link: "See today's ideas",
+  },
+];
+
 const RULES = [
   {
     when: "A dish with one of your allergens",
@@ -163,6 +191,24 @@ export default function HomePage() {
             </li>
           ))}
         </ol>
+      </section>
+
+      <section>
+        <h2 className="text-2xl font-bold tracking-tight">Four more ways to order</h2>
+        <p className="mt-2 max-w-2xl text-stone-600">Each takes about a minute to try, and none of them gets around the rules below.</p>
+        <ul className="mt-6 grid gap-x-8 gap-y-6 sm:grid-cols-2 lg:grid-cols-4">
+          {MORE_WAYS.map((way) => (
+            <li key={way.title} className="border-t border-stone-300 pt-4">
+              <h3 className="font-bold">{way.title}</h3>
+              <p className="mt-1.5 text-sm text-stone-600">{way.body}</p>
+              <p className="mt-2 text-sm">
+                <Link href={way.href} className={TEXT_LINK}>
+                  {way.link}
+                </Link>
+              </p>
+            </li>
+          ))}
+        </ul>
       </section>
 
       <section>
