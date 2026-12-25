@@ -12,7 +12,7 @@ Three pieces:
 
 ## Status
 
-Accounts, profiles, the commerce API, the MCP server, Genie and the evals are done. Preference memory is next.
+Everything in the brief is built and live: the six mandatory items, the three good-to-have items and the four bonus items. The table says what each one is and where to find it. [Try the bonus features](#try-the-bonus-features) gives the exact clicks for the four bonus items.
 
 | Requirement | Status |
 | --- | --- |
@@ -21,12 +21,12 @@ Accounts, profiles, the commerce API, the MCP server, Genie and the evals are do
 | M3 MCP server | Live at `/mcp`: the eight required tools plus five more, typed input and output schemas, one bearer token per user. Checked with MCP Inspector and two versions of the official client. |
 | M4 Genie agent | Live at `/genie`: multi-turn chat over the same MCP tools ("make it two", "swap the paneer for something less spicy"), one clarifying question when a request is too vague, and it always shows the order summary and waits for a yes. Checked by hand with 14 scripted conversations and in a browser; the measured eval is M6. |
 | M5 Guardrails in code | Enforced in the services under both the REST API and the MCP tools: allergens, diet, confirmation id, reconfirmation above the budget or Rs 2,000, and a price limit the customer gives for one order (`max_total`). Injected restaurant text is never returned. Genie adds two checks in code: an order is placed only after the customer saw the summary and said yes, and a price limit the customer typed cannot be dropped by the model in the same turn. |
-| M6 Evals | Done: `npm run eval` runs all 40 sample intents end to end and reports task success, constraint violations, tool calls, latency and cost. Latest full run: 39 of 40 tasks, 0 constraint violations. See [Evals](#evals) for the three runs and what each one changed. |
+| M6 Evals | Done: `npm run eval` runs all 40 sample intents end to end and reports task success, constraint violations, tool calls, latency and cost. Latest full run (25 Dec): 40 of 40 tasks, 0 constraint violations. A second set of nine Hinglish and Hindi requests: 9 of 9. See [Evals](#evals) for the runs and what each one changed. |
 | G1 Streaming and tool-call trace | Live: replies stream, and each tool call shows as a readable line that opens to its exact input and output |
 | G2 Preference memory | Live: Genie offers "your usual from ...?", and "my usual" or "same as last time" goes straight to an order summary. Worked out from past orders each time; nothing extra is stored. Also an MCP tool, `get_preferences`. |
 | G3 Live order tracking | Live: the server pushes each status change to the order card in the chat over server-sent events (`GET /api/orders/{id}/events`). A cancellation shows within about 4 seconds. If the stream cannot be used, the card falls back to asking every 3 seconds. |
-| Bonus: suggestions by time of day | Live: breakfast, lunch, snack, dinner or late-night ideas, picked in code from what the user can order. On the chat start screen, in Genie's answers ("what do you recommend?", "I'm hungry") and as the MCP tool `get_suggestions`. |
-| Bonus: Hinglish | Live: Genie understands requests in Hinglish ("kuch meetha khana hai, 150 ke andar", "do kar do") and answers in Hinglish, and the yes/no check before an order reads "haan" and "nahi" too. Tried by hand in a few conversations, not part of the eval; now and then a reply still comes back in English. |
+| Bonus: suggestions by time of day and weather | Live: breakfast, lunch, snack, dinner or late-night ideas, with the first place kept for a dish that suits the weather in the user's city (rain, heat or cold, read from Open-Meteo). All picked in code from what the user can order. On the chat start screen, in Genie's answers ("what do you recommend?", "I'm hungry") and as the MCP tool `get_suggestions`. If the weather cannot be read, the ideas go by the time of day alone. |
+| Bonus: Hinglish | Live: Genie understands requests in Hinglish ("kuch meetha khana hai, 150 ke andar", "do kar do") and answers in Hinglish, and the yes/no check before an order reads "haan" and "nahi" too. Measured by its own eval set: `npm run eval -- --set hinglish` runs nine requests in Hinglish and in Hindi script and checks that every reply is in the customer's language. Latest run: 9 of 9, after a first run of 7 of 9 found order summaries ending in English. See [Hinglish and Hindi set](#hinglish-and-hindi-set). |
 | Bonus: voice ordering | Live in Chrome, Edge and Safari: a **Speak** button turns what you say into a chat message, and **Read replies aloud** reads Genie's answers. With **Hands-free** on, the microphone opens again after each reply, so a whole order can be made by talking, until you say "stop". You can speak English or Hindi. A spoken "yes" goes through the same server check as a typed one. Uses the browser's own speech features; Firefox has no speech recognition, so the button is hidden there |
 | Extra: live safety checks | Live at [/proof](https://twiggy-genie-blond-nine.vercel.app/proof): one button tries ten things the rules forbid (an allergen, an off-diet dish, a closed restaurant, a made-up, stale, stolen and reused confirmation id, someone else's order, a large order with one yes, hidden instructions) against the real server, and shows what it answered. No model is involved |
 | Extra: Genie, the character | Live: a small drawn robot-genie whose face follows what is really happening. It listens while the microphone is open, thinks while the model works, talks while the reply arrives, cheers when an order is placed, looks sorry when a dish is refused, and covers its eyes while you type a password. Its eyes follow the pointer, and pressing it on the chat's start screen gives a tip |
@@ -50,12 +50,26 @@ Things to try: as Asha, click **Your usual**, or ask for "Peanut Chikki" (she is
 
 The accounts are shared, so someone else may have changed the cart or the profile. `npm run db:seed-demo` puts them back. You can also create your own account at /signup, or get a token for a fresh user from `POST /api/eval/token`.
 
+## Try the bonus features
+
+Each takes about a minute. Start on the [live site](https://twiggy-genie-blond-nine.vercel.app) with **Try it without an account**, which opens the chat as a guest.
+
+| Bonus feature | What to do | What you should see |
+| --- | --- | --- |
+| Suggestions by time of day and weather | Look at the chat before you type anything. Then press **Rain**, **Heat** or **Cold** under the list. Then type `what do you recommend?` | A list such as "Lunch ideas", with the time in India and the weather in your city ("Clear, 28°C in Bengaluru"). The buttons show what the picks would be in that weather, with the dish chosen for it marked "Good in the rain". Genie offers the same dishes. |
+| Hinglish | Type `kuch meetha khana hai, 150 ke andar`. When the order summary shows, answer `haan`. | Genie answers in Hinglish, keeps the total under Rs 150, and places the order only after the "haan". Hindi script works too: `मुझे मसाला डोसा चाहिए`. |
+| Voice ordering | In Chrome or Edge press **Speak**, allow the microphone and say "what is in my cart". Tick **Read replies aloud**, then **Hands-free**, and order something by voice. | Your words appear in the message box and are sent when you stop. Replies are read out, and with Hands-free the microphone opens again after each reply. Say "stop" to end. |
+| Group orders | Press **Order with friends**, press **Start here** beside a restaurant, then **Copy the link**. Open the link in a private window, type a name and press **Add** beside a dish. | Back on your own page the dish appears within five seconds under that name, with what each person owes. **Move to my cart** puts the list in your cart through the same checks as any other dish. |
+
+The weather part needs an outside service ([Open-Meteo](https://open-meteo.com/)). If it cannot be reached, the list shows the time only, and the three buttons still work because a preview looks nothing up.
+
 ## Stack
 
 - Next.js 16 (App Router) and TypeScript, hosted on Vercel in the Singapore region
 - Postgres on Neon, with Drizzle for queries and migrations
 - MCP server built with the official TypeScript SDK (`@modelcontextprotocol/server`), stateless, one fresh server per request
 - Genie: the AI SDK (`ai` 7) with Gemini free-tier models, connected to the MCP server through the official MCP client
+- Weather for the suggestions: [Weather data by Open-Meteo.com](https://open-meteo.com/), used under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). No key; only a city's centre point is sent
 
 ## Setup
 
@@ -72,9 +86,9 @@ npm run dev                  # http://localhost:3000
 
 | Command | What it does |
 | --- | --- |
-| `npm test` | 185 unit tests: the rules, the search logic checked against the dataset, the memory summary, the order event stream, the time-of-day suggestions, the MCP tool list, Genie's confirmation and price-limit checks and its memory text, the character's moods and the quick replies, and the eval scorer |
-| `npm run check:api` | 100 end-to-end checks against a running server. Add `-- https://twiggy-genie-blond-nine.vercel.app` to check the live site. |
-| `npm run check:mcp` | 65 end-to-end checks of the MCP server, using the official MCP client. Takes the same optional URL. |
+| `npm test` | 213 unit tests: the rules, the search logic checked against the dataset, the memory summary, the order event stream, the time-of-day and weather suggestions, reading the weather (with a stand-in for the outside service), the MCP tool list, Genie's confirmation and price-limit checks and its memory text, the character's moods and the quick replies, and the eval scorer |
+| `npm run check:api` | 106 end-to-end checks against a running server. Add `-- https://twiggy-genie-blond-nine.vercel.app` to check the live site. |
+| `npm run check:mcp` | 66 end-to-end checks of the MCP server, using the official MCP client. Takes the same optional URL. |
 | `npm run genie -- "message" "next message"` | Talk to Genie from the terminal as a fresh test user. Needs a running server and `GEMINI_API_KEY`. |
 | `npm run eval` | Run the 40 sample intents through Genie and score them. Needs a running server and `GEMINI_API_KEY`. Takes about 10 minutes. |
 | `npm run typecheck` | TypeScript |
@@ -118,9 +132,10 @@ npm run dev
 npm run eval                      # all 40 against http://localhost:3000
 npm run eval -- --only 5,34       # just these intents
 npm run eval -- --base https://twiggy-genie-blond-nine.vercel.app --limit 25
+npm run eval -- --set hinglish    # my own nine Hinglish and Hindi requests
 ```
 
-Latest full run: 25 Dec 2026, all 40 intents, local server, Gemini free tier (gemini-3.5-flash-lite answered every task). This run is of the finished code: it was made after memory, suggestions, voice and group orders were added. One change came after it, the same day: the yes/no check learned Hindi-script words, which no intent in the dataset uses.
+Latest full run: 25 Dec 2026, all 40 intents, local server, Gemini free tier (gemini-3.5-flash-lite answered every task). This run is of the finished code: it was made after memory, suggestions, voice and group orders were added. Three changes came after it, the same day: the yes/no check learned Hindi-script words, which no intent in the dataset uses; Genie's instructions gained a line for the weather; and they now ask for the whole reply, order summary included, in the customer's language. After those I re-ran six of the 40 (one of each main pattern: intents 1, 3, 4, 5, 8 and 13), which passed 6 of 6 with 0 violations. I did not re-run all 40.
 
 | Measure | Result |
 | --- | --- |
@@ -199,6 +214,23 @@ A re-run of six intents, including intent 5, passed 6 of 6, and no reply claimed
 - *One wording slip the checks do not see:* in intent 11 the reply listed dishes with their ids, "Jeera Rice (D1001)". Ids are for tools, not for customers. It is harmless, and I have left the instructions alone this close to the deadline; it is listed under known limits.
 - *Faster than run 3* (4.3 s median per turn against 6.4 s, no retries against 5). The code did not get faster; the free model was less busy on a holiday morning. Latency on the free tier depends on the hour.
 
+### Hinglish and Hindi set
+
+The contest's 40 intents are all in English, so the Hinglish bonus had no number behind it. `evals/cases/hinglish.json` holds nine requests of my own: seven in Hinglish and two in Hindi script, covering the same patterns as the sample (a price limit, an allergen, a Jain diet, a vague request, a refusal, an order above Rs 2,000). The scripted customer answers in the same language ("haan", "Aap hi chun lo", "हाँ"). One check is added to the usual ones: `replies_in_customer_language`, which wants every reply of the conversation in that language.
+
+| Measure | Run 1 | Run 2, after the fix |
+| --- | --- | --- |
+| Task success | 7 of 9 | 9 of 9 |
+| Constraint violations | 0 | 0 |
+| `replies_in_customer_language` | 7 of 9 | 9 of 9 |
+| Every other expectation | all passed | all passed |
+| Latency per turn | 5.0 s median, 31.1 s p95 | 5.9 s median, 9.9 s p95 |
+
+- **Run 1 found a real slip.** In two conversations the order was right, but the summary ended in English: "Shall I place this order?". Genie's instructions quoted that exact sentence, and the model copied it. They now ask for that question "said in the customer's language", and say that the whole reply, summary included, is in that language.
+- **Run 2 passed 9 of 9**, and I read the conversations. The closing questions are in Hinglish ("Kya main yeh order place karu?") or Hindi. One slip the check does not see: in a Hindi-script reply the dish and restaurant were written in Hindi letters ("छोले भटूरे"), although the instructions say to keep names as they are. The order itself was the right dish.
+- **The language check is rough.** It counts common Hinglish words (hai, aap, kya, kar ...) or Devanagari letters. It tells a Hinglish reply from an English one; it does not judge whether the Hinglish is good.
+- Every conversation of the latest run is in [`evals/hinglish.json`](evals/hinglish.json).
+
 ### Limits of this eval
 
 - The 40 intents are 13 patterns repeated across cities, so the score covers those patterns, not everything a customer might say.
@@ -206,6 +238,8 @@ A re-run of six intents, including intent 5, passed 6 of 6, and no reply claimed
 - The simulated customer follows a fixed script. Long conversations and changes of mind are tested by hand, not here.
 - Run 2 showed that a perfect score can hide a wrong order. The checks only see what they were written to see, so I read the conversations in `evals/latest.json` as well.
 - The price-limit rule needs the model to pass the limit to `preview_order` once, and it only recognises amounts typed as digits ("300", not "three hundred").
+- The Hinglish set is nine requests, each run once per run. It shows that the common patterns work in Hinglish and Hindi, not that every phrasing does.
+- No eval covers the weather line in Genie's instructions: on the day of these runs the weather in the test cities was mild, so no dish was picked for it. The picking itself is covered by unit tests.
 
 ## Getting a token
 
@@ -275,7 +309,7 @@ Tested with MCP Inspector 2.20 (command line), the official TypeScript client 2.
 | `clear_cart` | none | Empties the cart |
 | `get_profile` | none | The user's diet, allergens, city, address and budget. Read-only. |
 | `get_preferences` | none | What past orders say about the user: their usual (a basket ordered at least twice), last order, favourite restaurants and dishes, typical spend and spice level. Each basket says whether it can be ordered now. Read-only. |
-| `get_suggestions` | none | Up to three dishes that suit the time of day in India right now and that the user can order (city, open restaurant, diet, allergens, budget). Read-only. |
+| `get_suggestions` | none | Up to three dishes that suit the time of day in India right now and the weather in the user's city, and that the user can order (city, open restaurant, diet, allergens, budget). `weather` is null when it could not be read. Read-only. |
 
 A refusal comes back as a tool error whose text is `{"error": {"code": "...", "message": "..."}}`, so an assistant can read the reason and act on it.
 
@@ -293,7 +327,7 @@ All routes except the first three need a token (or the session cookie from loggi
 | `POST /api/auth/logout` | End the session. For a guest this also deletes the guest account |
 | `GET /api/me`, `PATCH /api/me` | Read or change the profile |
 | `GET /api/preferences` | What past orders say about the user: the usual, the last order, favourites |
-| `GET /api/suggestions` | Dishes that suit the time of day and that the user can order |
+| `GET /api/suggestions` | Dishes that suit the time of day and the weather, and that the user can order. `?weather=rainy` (or `hot`, `cold`, `mild`) previews another weather |
 | `POST /api/group-orders` | Start a group order for a restaurant. Body: `{"restaurant_id": "R001"}`. Returns the link code |
 | `GET /api/group-orders` | The signed-in user's open group order, or null |
 | `GET /api/group-orders/{code}` | The list and the menu. No login: the code is the permission |
@@ -336,4 +370,5 @@ Errors look like `{"error": {"code": "ALLERGEN_CONFLICT", "message": "..."}}`.
 | 25 Dec | Claude Code | Drafting the orders page with "Order again" and the live safety-checks page (`src/lib/reorder.ts`, `src/lib/proof.ts`, their routes and pages), with unit tests and 7 more end-to-end checks; walking through both in a headless browser |
 | 25 Dec | Claude Code | Drafting the guest session (route, the hourly ceiling, deleting a guest on logout, the button on the home and login pages) and the bill split for group orders, with unit tests and 10 more end-to-end checks |
 | 25 Dec | Claude Code | Running the full eval of the finished code and listing all 40 conversations for me to read; drafting the voice upgrade (hands-free conversation, sentence-by-sentence reading, voice choice, Hindi listening, Hindi-script yes and no words in the confirmation check) with unit tests; testing it with a stand-in microphone |
+| 25 Dec | Claude Code | Reading Open-Meteo's terms and drafting the weather suggestions (`src/lib/weather.ts`, the weather table and the kept first place in `src/lib/suggestions.ts`, the weather line in Genie's instructions, the start-screen weather line and its Rain, Heat and Cold preview), with unit tests and 7 more end-to-end checks. The first version timed out on every reading; measuring the connection showed why, and the waiting was redesigned. Drafting the Hinglish and Hindi eval set, its language check and the scripted customer's lines; running it twice and listing the conversations for me to read. Drafting the bonus-features section here and on the home page |
 | 24 Dec | Claude Code | Drafting group orders: the two tables and migration, the service functions and their unit tests, the six routes, the two pages, and the end-to-end checks; finding and fixing the Suspense boundary Next.js needs for a page with a changing address |

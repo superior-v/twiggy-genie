@@ -141,7 +141,7 @@ Genie remembers what a customer orders, and nothing is stored to make that happe
 - **Memory is a suggestion, never a shortcut.** "My usual" only saves the search. The dishes still go through `add_to_cart`, the summary through `preview_order`, and `place_order` through the same confirmation check, so a remembered order needs the same yes as any other.
 - **In the instructions, not a tool call.** The memory is rebuilt on every request and written into Genie's instructions, so "I'm hungry" can be answered with an offer in one model call. Genie is not given `get_preferences` or `get_profile` as tools: both are already in its instructions, and the first test run showed it spending a model call to fetch what it already had.
 
-### Suggestions by time of day
+### Suggestions by time of day and weather
 
 "What should I eat?" is answered by code first and by the model second.
 
@@ -149,6 +149,16 @@ Genie remembers what a customer orders, and nothing is stored to make that happe
 - **`suggestForNow` picks up to three dishes** from everything the user could order now: their city, open restaurants, the same diet and allergen check as the cart, and a price within their budget. Dishes that suit the meal time come first, then the higher rating, then the lower price. It never picks the same dish or the same restaurant twice. When too few dishes suit the time (a Jain, gluten-free dinner in Mumbai), well-rated allowed dishes fill the list and are marked `suits_the_time: false`.
 - **Genie is given the result, not the job.** The picked dishes, with their ids, are written into its instructions under "RIGHT NOW". For "what do you recommend?" or "I'm hungry" it offers them and asks which; it adds nothing until the customer chooses. A unit test runs every city, five times of day and four kinds of eater against the dataset and checks that nothing suggested breaks a diet, an allergen, the budget or the open/closed rule.
 - **Also outside Genie:** `GET /api/suggestions`, the MCP tool `get_suggestions`, and a short list on the chat's start screen, each dish with its veg or non-veg mark.
+
+The weather adds one thing to this: the first of the three places goes to a dish that suits it.
+
+- **Where the weather comes from** (`src/lib/weather.ts`): the server asks [Open-Meteo](https://open-meteo.com/) for the current temperature, how it feels, rainfall and weather code at the **city's centre point**. It is free for non-commercial use and needs no key. The request carries those two coordinates and nothing else: not the user, not their address. A unit test checks the address it builds.
+- **Four kinds of weather, decided in code** (`weatherKind`): rainy (a rain, drizzle, shower or thunderstorm code, or rain measured), hot (feels like 32°C or more), cold (feels like 20°C or less), otherwise mild. Rain wins over temperature.
+- **A table says what suits which weather** (`WEATHER_DISHES` in `src/lib/suggestions.ts`): hot and fried for rain, light for heat, rich and warm for cold. The best such dish the user can order takes the first place, preferring one that also suits the meal time. The other two places are the time-of-day picks as before. In mild weather, or with no weather, the answer is exactly the time-of-day answer; a unit test checks that.
+- **The weather is never allowed to break or slow an order.** `getCityWeather` never throws. A reading is kept for 30 minutes per city and a failure for 5, so the service is asked rarely. The request itself may take up to 8 seconds (the first connection took about 2 seconds when I measured it), but a caller waits only a short time: 1.5 seconds for Genie, 3 for the MCP tool, 4 for the start screen. After that it goes on with `weather: null`, and the reading that arrives later is kept for the next caller.
+- **Genie is told the weather as a fact** ("Weather: Raining, 22°C in Mumbai") with the dish marked "picked for the rain", and is told never to mention weather that is not in its instructions.
+- **Trying it without waiting for rain:** `GET /api/suggestions?weather=rainy` (or `hot`, `cold`, `mild`) answers as if that were the weather, marked `preview: true`. The start screen has three buttons for it. A preview is never given to Genie as the real weather.
+- **Trade-offs.** The kept readings live in the memory of one server instance, so a new instance asks again; a shared cache would fix that and was not worth adding for this. The dataset has 46 dishes and no tea, soup, lassi or ice cream, so the weather table uses the closest dishes it has. The thresholds are my judgement for Indian cities, not a standard.
 
 ### Group orders
 
@@ -303,7 +313,7 @@ A task is a success only when every check passes and there is no violation.
 
 **Suggestions are chosen by code, and the model only words them.** A model asked to "suggest something for lunch" can name a dish the user is allergic to, or one that does not exist. Here the list is computed from the catalogue with the cart's own rules, so a suggestion can always be ordered. The cost is a fixed table of which dish suits which time, which a real service would learn from orders.
 
-**Five tools beyond the required eight.** `get_suggestions` gives an outside assistant the same time-of-day ideas. `get_preferences` lets an outside assistant offer "your usual" the way Genie does. `update_cart_item` and `clear_cart` exist because "make it two" and "swap the paneer" need a way to set a quantity or remove a dish, and `add_to_cart` only adds. `get_profile` lets an assistant read the diet, allergens and budget so it can explain a refusal. None of them can change the profile or the address.
+**Five tools beyond the required eight.** `get_suggestions` gives an outside assistant the same time-of-day and weather ideas. `get_preferences` lets an outside assistant offer "your usual" the way Genie does. `update_cart_item` and `clear_cart` exist because "make it two" and "swap the paneer" need a way to set a quantity or remove a dish, and `add_to_cart` only adds. `get_profile` lets an assistant read the diet, allergens and budget so it can explain a refusal. None of them can change the profile or the address.
 
 **The second confirmation is an argument, `confirmed_total`.** The server cannot see the conversation, so it cannot know whether the user really said yes. What it can do is refuse the first `place_order` for an expensive order and require the exact total to be sent back. A wrong total is refused again. This makes skipping the question a deliberate act by the assistant, never an accident.
 
