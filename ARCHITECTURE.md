@@ -189,6 +189,18 @@ Voice is a thin layer in the browser (`src/components/genie/voice.ts`); the serv
 - **Why nothing else changes on the server:** a spoken "yes" arrives as the same text as a typed "yes", so the confirmation id, the second ask above Rs 2,000 and every cart rule apply unchanged. A misheard word can at worst produce an order summary the customer then declines.
 - **Trade-off:** no audio model of our own means no cost and no new endpoint, but quality depends on the browser, and Firefox has no speech recognition (the Speak button is hidden there).
 
+### Genie, the character
+
+The robot-genie on the pages is one SVG component (`src/components/genie/character.tsx`): flat shapes and no image file. It is decoration with one rule: its face must tell the truth.
+
+- **The mood is worked out, not scripted.** `genieMood` in `src/components/genie/mood.ts` is a plain function from what the chat page already knows (microphone open, reply being read aloud, message sent, reply arriving, last turn failed, how the last turn ended) to a mood. (A seventh mood, covering its eyes, is set by the login and sign-up pages while the password box has the cursor.) The order matters: what the customer is doing comes first (listening), then what Genie is doing (thinking, speaking), then how the last turn ended (happy, sorry).
+- **"Happy" and "sorry" come from tool results.** `turnOutcome` reads the reply's tool calls: a `place_order` that went through is "placed"; an `ALLERGEN_CONFLICT`, `DIET_CONFLICT` or `RESTAURANT_CLOSED` refusal is "refused". Being asked for a yes (or a second yes) is not a refusal. The model's words are never used for this, so the face cannot celebrate an order that was not placed.
+- **Only turns it saw.** A conversation brought back from the browser's storage does not make it react; the page counts replies finished since it was opened.
+- **How the face changes:** the SVG holds every pair of eyes and every mouth, and `data-mood` on the SVG decides in CSS which are shown and what moves. The eyes follow the pointer through two CSS variables set in a `requestAnimationFrame`, so moving the mouse never re-renders React.
+- **Accessibility:** where it only decorates it is hidden from screen readers, and the line under its name says the same thing in words ("Listening…", "Working on it…"). Where it can be pressed it is a real button with a label. With "reduce motion" switched on in the system, the animations and the pointer-following stop.
+- **Quick replies** (`src/components/genie/quick-replies.ts`) follow the same idea: a plain function from the real cart count, whether a summary is waiting, and how the last turn ended, to at most three suggestions. Each only sends a chat message.
+- **Trade-off:** hand-written SVG and CSS instead of an animation library or a generated picture keeps the page light and lets the face react to state, at the cost of a simpler drawing.
+
 ### Live order tracking
 
 The order card in the chat is pushed to; it does not poll.
