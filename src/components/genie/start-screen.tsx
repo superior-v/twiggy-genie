@@ -1,7 +1,8 @@
 "use client";
 
 // What the chat shows before the first message: Genie and a greeting, the
-// usual order, dishes that suit this time of day, and a few example requests.
+// usual order, dishes that suit this time of day and the weather, and a few
+// example requests.
 // Every row only sends a chat message; Genie and the server do the rest.
 
 import { useState } from "react";
@@ -12,7 +13,7 @@ import { DietMark } from "../diet-mark";
 import { ChevronRightIcon } from "../icons";
 import { GenieCharacter } from "./character";
 import type { Mood } from "./mood";
-import { basketText, rupees, type Preferences, type Suggestions } from "./types";
+import { basketText, rupees, type Preferences, type Suggestions, type WeatherKind } from "./types";
 
 function examplesFor(user: Profile): string[] {
   return [
@@ -33,11 +34,28 @@ const TIPS = [
   "Eating together? “Order with friends” gives you a link to share.",
 ];
 
+// Why a dish was picked for the weather, and the weathers that can be tried out.
+const GOOD_IN: Record<WeatherKind, string> = { rainy: "Good in the rain", hot: "Good on a hot day", cold: "Good on a cold day", mild: "" };
+const TRY_WEATHER: { kind: WeatherKind; label: string }[] = [
+  { kind: "rainy", label: "Rain" },
+  { kind: "hot", label: "Heat" },
+  { kind: "cold", label: "Cold" },
+];
+
 const ROW = "flex w-full cursor-pointer items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-stone-50";
 
-type Props = { user: Profile; memory: Preferences | null; ideas: Suggestions | null; mood: Mood; onSend: (text: string) => void };
+type Props = {
+  user: Profile;
+  memory: Preferences | null;
+  ideas: Suggestions | null;
+  mood: Mood;
+  onSend: (text: string) => void;
+  onWeather: (kind: WeatherKind | null) => void; // try the picks for another weather; null goes back to the real one
+};
 
-export function StartScreen({ user, memory, ideas, mood, onSend }: Props) {
+export function StartScreen({ user, memory, ideas, mood, onSend, onWeather }: Props) {
+  const weather = ideas?.weather ?? null;
+  const trying = weather?.preview ? weather.kind : null; // which what-if is showing, if any
   const usual = memory?.usual;
   // Which tip is showing. Nothing until Genie is pressed for the first time.
   const [tip, setTip] = useState<number | null>(null);
@@ -85,9 +103,11 @@ export function StartScreen({ user, memory, ideas, mood, onSend }: Props) {
 
       {ideas && ideas.suggestions.length > 0 && (
         <section>
-          <h2 className="flex items-baseline justify-between gap-3 text-sm font-bold">
+          <h2 className="flex flex-col gap-0.5 text-sm font-bold sm:flex-row sm:items-baseline sm:justify-between sm:gap-3">
             {ideas.suggestions.some((dish) => dish.suits_the_time) ? `${ideas.meal.label} ideas` : "Ideas for you"}
-            <span className="text-xs font-normal text-stone-500">{ideas.local_time} in India</span>
+            <span className="text-xs font-normal text-stone-500 sm:text-right">
+              {weather ? `${ideas.local_time} · ${weather.summary}` : `${ideas.local_time} in India`}
+            </span>
           </h2>
           <ul className="mt-2 divide-y divide-stone-200 overflow-hidden rounded-xl border border-stone-200">
             {ideas.suggestions.map((dish) => (
@@ -97,6 +117,7 @@ export function StartScreen({ user, memory, ideas, mood, onSend }: Props) {
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-semibold">{dish.name}</span>
                     <span className="block truncate text-xs text-stone-500">
+                      {weather && dish.suits_the_weather && <span className="font-semibold text-stone-700">{GOOD_IN[weather.kind]} · </span>}
                       {dish.restaurant_name} · {dish.eta_minutes} min · rated {dish.rating.toFixed(1)}
                     </span>
                   </span>
@@ -106,6 +127,31 @@ export function StartScreen({ user, memory, ideas, mood, onSend }: Props) {
               </li>
             ))}
           </ul>
+          <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-xs text-stone-500">
+            <span>See the picks for</span>
+            {TRY_WEATHER.map(({ kind, label }) => (
+              <button
+                key={kind}
+                type="button"
+                aria-pressed={trying === kind}
+                className={`cursor-pointer rounded-full border px-2.5 py-1 text-xs transition-colors ${trying === kind ? "border-stone-900 bg-stone-900 text-white" : "border-stone-300 bg-white text-stone-700 hover:border-stone-900 hover:text-stone-900"}`}
+                onClick={() => onWeather(trying === kind ? null : kind)}
+              >
+                {label}
+              </button>
+            ))}
+            {trying ? (
+              <button type="button" className="cursor-pointer underline underline-offset-2 hover:text-stone-900" onClick={() => onWeather(null)}>
+                Back to the weather now
+              </button>
+            ) : (
+              weather && (
+                <a href="https://open-meteo.com/" target="_blank" rel="noreferrer" className="ml-auto underline underline-offset-2 hover:text-stone-900">
+                  Weather data by Open-Meteo.com
+                </a>
+              )
+            )}
+          </div>
         </section>
       )}
 

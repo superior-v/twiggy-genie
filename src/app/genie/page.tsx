@@ -21,7 +21,7 @@ import { SidePanel } from "@/components/genie/side-panel";
 import { StartScreen } from "@/components/genie/start-screen";
 import { ToolTrace } from "@/components/genie/tool-trace";
 import { isStopPhrase, isVoiceLanguage, useVoice, VOICE_LANGUAGES, type VoiceLanguage } from "@/components/genie/voice";
-import { refusal, type Cart, type Order, type Preferences, type Preview, type Suggestions, type ToolCall } from "@/components/genie/types";
+import { refusal, type Cart, type Order, type Preferences, type Preview, type Suggestions, type ToolCall, type WeatherKind } from "@/components/genie/types";
 import { awaitingAnswer, tidyForModel, type ChatMessage } from "@/genie/history";
 import type { TurnUsage } from "@/genie/usage";
 import { api, type Profile } from "@/lib/api-client";
@@ -133,6 +133,11 @@ export default function GeniePage() {
       void api<Suggestions>("/api/suggestions").then((reply) => reply.ok && setIdeas(reply.data));
     });
   }, [router, setMessages, refreshCart]);
+
+  // "See the picks for rain": the same suggestions, worked out as if the weather were different.
+  const tryWeather = useCallback((kind: WeatherKind | null) => {
+    void api<Suggestions>(`/api/suggestions${kind ? `?weather=${kind}` : ""}`).then((reply) => reply.ok && setIdeas(reply.data));
+  }, []);
 
   useEffect(() => {
     bottom.current?.scrollIntoView({ block: "end" });
@@ -326,7 +331,7 @@ export default function GeniePage() {
 
         <div className="flex-1 overflow-y-auto px-4 py-5" aria-live="polite">
           {messages.length === 0 ? (
-            <StartScreen user={user} memory={memory} ideas={ideas} mood={mood} onSend={send} />
+            <StartScreen user={user} memory={memory} ideas={ideas} mood={mood} onSend={send} onWeather={tryWeather} />
           ) : (
             <div className="flex flex-col gap-4">
               {messages.map((message) =>

@@ -90,9 +90,11 @@ export type Preferences = {
 /** "2 × Paneer Biryani, 1 × Raita" */
 export const basketText = (basket: PastBasket) => basket.items.map((item) => `${item.quantity} × ${item.name}`).join(", ");
 
-// What GET /api/suggestions returns: dishes that suit the time of day.
+// What GET /api/suggestions returns: dishes that suit the time of day and the weather.
+export type WeatherKind = "rainy" | "hot" | "cold" | "mild";
 export type Suggestions = {
   meal: { key: string; label: string };
   local_time: string;
-  suggestions: { dish_id: string; name: string; veg_type: string; restaurant_id: string; restaurant_name: string; price: number; rating: number; eta_minutes: number; suits_the_time: boolean }[];
+  weather: { kind: WeatherKind; summary: string; temp_c: number | null; preview: boolean } | null; // null: the weather could not be read
+  suggestions: { dish_id: string; name: string; veg_type: string; restaurant_id: string; restaurant_name: string; price: number; rating: number; eta_minutes: number; suits_the_time: boolean; suits_the_weather: boolean }[];
 };
