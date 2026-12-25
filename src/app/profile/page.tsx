@@ -2,6 +2,7 @@
 
 // The profile page: edit food preferences, create an API token, log out.
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
@@ -149,9 +150,17 @@ export default function ProfilePage() {
         )}
       </section>
 
-      <button type="button" className="btn btn-quiet self-start" onClick={logout}>
-        Log out
-      </button>
+      <div className="flex flex-wrap gap-2">
+        <Link href="/orders" className="btn btn-quiet">
+          Your orders
+        </Link>
+        <Link href="/proof" className="btn btn-quiet">
+          Run the safety checks
+        </Link>
+        <button type="button" className="btn btn-quiet" onClick={logout}>
+          Log out
+        </button>
+      </div>
     </div>
   );
 }

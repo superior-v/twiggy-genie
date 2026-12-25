@@ -10,19 +10,28 @@ import { api, type Profile } from "@/lib/api-client";
 
 import { Wordmark } from "./brand";
 
+/** A page fires this on window after signing someone in or out without changing the address. */
+export const SESSION_CHANGED = "twiggy-session-changed";
+
 export function SiteHeader() {
   const pathname = usePathname();
   // undefined: not asked yet. null: nobody is signed in. Otherwise: their name.
   const [name, setName] = useState<string | null | undefined>(undefined);
 
-  // Re-check on every page change, so the bar updates after login and logout.
+  // Re-check on every page change, so the bar updates after login and logout,
+  // and when a page says the session changed without leaving (a guest session
+  // started on the safety-checks page).
   useEffect(() => {
     let current = true;
-    api<{ user: Profile }>("/api/me").then((result) => {
-      if (current) setName(result.ok ? result.data.user.name : null);
-    });
+    const check = () =>
+      api<{ user: Profile }>("/api/me").then((result) => {
+        if (current) setName(result.ok ? result.data.user.name : null);
+      });
+    void check();
+    window.addEventListener(SESSION_CHANGED, check);
     return () => {
       current = false;
+      window.removeEventListener(SESSION_CHANGED, check);
     };
   }, [pathname]);
 
@@ -40,6 +49,11 @@ export function SiteHeader() {
               {!pathname.startsWith("/group") && (
                 <Link href="/group" className="btn btn-quiet hidden sm:inline-flex">
                   Order with friends
+                </Link>
+              )}
+              {pathname !== "/orders" && (
+                <Link href="/orders" className="btn btn-quiet hidden sm:inline-flex">
+                  Orders
                 </Link>
               )}
               {pathname !== "/genie" && (

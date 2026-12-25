@@ -166,6 +166,12 @@ export default function HomePage() {
           An AI model can be talked into things. So the rules that matter are enforced by the server, under every way of
           ordering.
         </p>
+        <p className="mt-3">
+          <Link href="/proof" className={TEXT_LINK}>
+            Run these checks live
+          </Link>
+          <span className="text-stone-500">: ten attempts to break the rules, against the real server.</span>
+        </p>
         <dl className="mt-6 border-t border-stone-300">
           {RULES.map((rule) => (
             <div key={rule.when} className="grid gap-1 border-b border-stone-200 py-4 sm:grid-cols-[19rem_1fr] sm:gap-8">
