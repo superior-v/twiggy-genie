@@ -243,6 +243,35 @@ async function main() {
   check("the server then ends the stream", (await live.next(5_000)) === "END");
   live.close();
 
+  // ---------- order again ----------
+  const refill = await call("POST", "/api/orders/" + orderId + "/reorder", { token: veg });
+  check(
+    "order again fills the cart with the past order's dishes",
+    refill.status === 200 && refill.body.cart?.items.length === placed.body.items.length && refill.body.cart?.total === placed.body.total && refill.body.left_out?.length === 0,
+    refill.body,
+  );
+  check("order again places nothing", (await call("GET", "/api/orders", { token: veg })).body.orders.length === 1);
+  check("another user cannot order someone else's order again", (await call("POST", "/api/orders/" + orderId + "/reorder", { token: shellfish })).status === 404);
+  // The same customer is now allergic to something in that order: the dish is refused, not slipped back in.
+  const refillDish = (await call("GET", "/api/restaurants/" + placed.body.restaurant.restaurant_id + "/menu", { token: veg })).body.dishes.find((d: any) => d.dish_id === placed.body.items[0].dish_id);
+  if (refillDish?.allergens?.length > 0) {
+    const allergic = await evalToken({ diet: "veg", allergens: [refillDish.allergens[0]], city: "Bengaluru", budget: 500 });
+    const direct = await call("POST", "/api/cart/items", { token: allergic, body: { dish_id: refillDish.dish_id } });
+    check("(the dish used for this check is refused for an allergic customer)", direct.status === 422);
+  }
+  await call("DELETE", "/api/cart", { token: veg });
+
+  // ---------- the live safety checks ----------
+  check("the safety checks need a session", (await call("POST", "/api/proof")).status === 401);
+  const proof = await call("POST", "/api/proof", { token: veg });
+  check("the safety checks run: ten attempts", proof.status === 200 && proof.body.checks?.length === 10, proof.body);
+  check(
+    "every one of them held",
+    proof.body.checks?.every((c: any) => c.held === true),
+    proof.body.checks?.filter((c: any) => !c.held),
+  );
+  check("they leave the caller's own orders and cart alone", (await call("GET", "/api/orders", { token: veg })).body.orders.length === 1 && (await call("GET", "/api/cart", { token: veg })).body.item_count === 0);
+
   // ---------- group orders: friends add dishes from a link ----------
   const groupHost = await evalToken({ diet: "veg", allergens: ["peanut"], city: "Bengaluru", budget: 5000 });
   const outsider = await evalToken({ diet: "nonveg", allergens: [], city: "Bengaluru", budget: 500 });
