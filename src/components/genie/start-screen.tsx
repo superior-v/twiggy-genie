@@ -1,11 +1,17 @@
-// What the chat shows before the first message: a greeting, the usual order,
-// dishes that suit this time of day, and a few example requests. Every row
-// only sends a chat message; Genie and the server do the rest.
+"use client";
+
+// What the chat shows before the first message: Genie and a greeting, the
+// usual order, dishes that suit this time of day, and a few example requests.
+// Every row only sends a chat message; Genie and the server do the rest.
+
+import { useState } from "react";
 
 import type { Profile } from "@/lib/api-client";
 
 import { DietMark } from "../diet-mark";
 import { ChevronRightIcon } from "../icons";
+import { GenieCharacter } from "./character";
+import type { Mood } from "./mood";
 import { basketText, rupees, type Preferences, type Suggestions } from "./types";
 
 function examplesFor(user: Profile): string[] {
@@ -17,20 +23,47 @@ function examplesFor(user: Profile): string[] {
   ];
 }
 
+// What Genie says when it is pressed. Each line is something the app really does.
+const TIPS = [
+  "Say it your way. “Kuch meetha khana hai” works too.",
+  "I never place an order until you say yes.",
+  "After I show an order, try “make it two” or “something less spicy”.",
+  "Your allergens are checked by the server. I cannot add those dishes, even if you ask me to.",
+  "Press Speak to order by talking. Tick Hands-free to keep the conversation going.",
+  "Eating together? “Order with friends” gives you a link to share.",
+];
+
 const ROW = "flex w-full cursor-pointer items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-stone-50";
 
-type Props = { user: Profile; memory: Preferences | null; ideas: Suggestions | null; onSend: (text: string) => void };
+type Props = { user: Profile; memory: Preferences | null; ideas: Suggestions | null; mood: Mood; onSend: (text: string) => void };
 
-export function StartScreen({ user, memory, ideas, onSend }: Props) {
+export function StartScreen({ user, memory, ideas, mood, onSend }: Props) {
   const usual = memory?.usual;
+  // Which tip is showing. Nothing until Genie is pressed for the first time.
+  const [tip, setTip] = useState<number | null>(null);
 
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 py-2">
-      <div>
-        <p className="text-2xl font-bold tracking-tight">What would you like to eat, {user.name.split(" ")[0]}?</p>
-        <p className="mt-1 text-sm text-stone-600">
-          Type it in your own words, in English or Hinglish. You see the order and its total before anything is placed.
-        </p>
+      <div className="flex items-center gap-4 sm:gap-5">
+        <GenieCharacter
+          mood={mood}
+          size={112}
+          className="shrink-0"
+          label="Genie. Press for a tip."
+          onPoke={() => setTip((current) => (current === null ? 0 : (current + 1) % TIPS.length))}
+        />
+        <div className="min-w-0">
+          <p className="text-2xl font-bold tracking-tight text-balance">What would you like to eat, {user.name.split(" ")[0]}?</p>
+          {tip === null ? (
+            <p className="mt-1 text-sm text-stone-600">
+              Type it in your own words, in English or Hinglish. You see the order and its total before anything is placed.
+            </p>
+          ) : (
+            <p key={tip} className="mt-2 animate-rise rounded-xl rounded-tl-sm border border-stone-300 bg-white px-3 py-2 text-sm text-stone-800" aria-live="polite">
+              {TIPS[tip]}
+            </p>
+          )}
+        </div>
       </div>
 
       {usual && (

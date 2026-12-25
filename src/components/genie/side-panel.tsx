@@ -56,7 +56,7 @@ export function SidePanel({ user, cart, memory, onEmptyCart }: Props) {
         </dl>
       </section>
 
-      <section className="card p-4">
+      <section id="your-cart" className="card scroll-mt-20 p-4">
         <div className="flex items-baseline justify-between gap-3">
           <h2 className="text-sm font-bold">Your cart</h2>
           {cart && cart.items.length > 0 && (

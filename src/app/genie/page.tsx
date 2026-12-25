@@ -11,7 +11,11 @@ import { DefaultChatTransport, type UIMessage } from "ai";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { GenieCharacter } from "@/components/genie/character";
+import { LoadingGenie } from "@/components/genie/loading";
+import { genieMood, moodLine, turnOutcome } from "@/components/genie/mood";
 import { OrderSummaryCard, OrderTracker } from "@/components/genie/order-cards";
+import { quickReplies } from "@/components/genie/quick-replies";
 import { RichText } from "@/components/genie/rich-text";
 import { SidePanel } from "@/components/genie/side-panel";
 import { StartScreen } from "@/components/genie/start-screen";
@@ -48,6 +52,18 @@ function toolCallOf(part: UIMessage["parts"][number]): ToolCall | null {
   };
 }
 
+/** What Genie did in one reply, in the small shape the character's mood is worked out from. */
+function outcomeOf(message: UIMessage | undefined) {
+  if (!message || message.role !== "assistant") return null;
+  const calls = message.parts.map(toolCallOf).filter((call) => call !== null);
+  return turnOutcome(
+    calls.map((call) => {
+      const refused = refusal(call);
+      return { toolName: call.toolName, succeeded: call.state === "output-available" && !refused, refusedCode: refused?.code ?? null };
+    }),
+  );
+}
+
 export default function GeniePage() {
   const router = useRouter();
   const [user, setUser] = useState<Profile | null>(null);
@@ -72,6 +88,9 @@ export default function GeniePage() {
   const voiceChatOn = useRef(false);
   const afterReply = useRef<(text: string) => void>(() => {});
   const afterError = useRef<() => void>(() => {});
+  // Replies finished since this page was opened. The character reacts to how a
+  // turn ended only for turns it "saw", not for a conversation brought back from before.
+  const [turnsSeen, setTurnsSeen] = useState(0);
 
   // The cart and the memory both change when an order is placed, so they are read together.
   const refreshCart = useCallback(async () => {
@@ -86,6 +105,7 @@ export default function GeniePage() {
     onFinish: ({ messages: conversation }) => {
       if (chatKey.current) localStorage.setItem(chatKey.current, JSON.stringify(conversation));
       void refreshCart();
+      setTurnsSeen((count) => count + 1);
       afterReply.current(replyText(conversation.at(-1)));
     },
     onError: () => afterError.current(),
@@ -209,6 +229,7 @@ export default function GeniePage() {
   function newChat() {
     endVoiceChat();
     setMessages([]);
+    setTurnsSeen(0);
     clearError();
     if (chatKey.current) localStorage.removeItem(chatKey.current);
   }
@@ -218,31 +239,62 @@ export default function GeniePage() {
     if (result.ok) setCart(result.data);
   }
 
-  if (!user) return <p className="text-sm text-stone-500">Loading…</p>;
+  if (!user) return <LoadingGenie what="Opening the chat…" />;
 
   // Which order summary is still waiting for an answer? Worked out from the tool results, like the server does.
   const waiting = busy ? null : awaitingAnswer(messages as ChatMessage[]);
+
+  // Genie's face follows what is really happening: the microphone, the model, the last result.
+  const lastReply = messages.at(-1)?.role === "assistant" ? messages.at(-1) : undefined;
+  const lastTurn = busy || turnsSeen === 0 ? null : outcomeOf(lastReply);
+  const mood = genieMood({
+    listening: voice.listening,
+    speaking: voice.speaking,
+    waiting: status === "submitted",
+    replying: status === "streaming",
+    hasWords: replyText(lastReply).trim().length > 0,
+    failed: Boolean(error),
+    lastTurn,
+  });
+  const cartCount = cart?.items.reduce((sum, item) => sum + item.quantity, 0) ?? 0;
+  const replies =
+    busy || messages.length === 0 || error
+      ? []
+      : quickReplies({ waitingForYes: waiting !== null, cartCount, lastTurn: outcomeOf(lastReply), hasUsual: Boolean(memory?.usual?.can_order_now) });
 
   return (
     <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
       {/* The chat fills the screen under the top bar: 7rem (8rem on wider screens) is the bar plus the page padding. */}
       <section className="card flex h-[calc(100dvh-7rem)] min-h-[32rem] flex-col overflow-hidden p-0 sm:h-[calc(100dvh-8rem)]">
-        <header className="flex items-center justify-between gap-3 border-b border-stone-200 px-4 py-3">
-          <div>
-            <h1 className="text-base leading-tight font-bold">Genie</h1>
-            <p className="text-xs text-stone-500">Nothing is placed without your yes</p>
+        <header className="flex items-center justify-between gap-3 border-b border-stone-200 px-4 py-2.5">
+          <div className="flex min-w-0 items-center gap-3">
+            <GenieCharacter mood={mood} size={40} part="head" className="shrink-0" label="" />
+            <div className="min-w-0">
+              <h1 className="text-base leading-tight font-bold">Genie</h1>
+              <p className="truncate text-xs text-stone-500">{moodLine(mood)}</p>
+            </div>
           </div>
-          <button type="button" className="btn btn-quiet btn-sm" onClick={newChat} disabled={busy || messages.length === 0}>
-            New chat
-          </button>
+          <div className="flex shrink-0 items-center gap-2">
+            {/* On a phone the cart sits below the chat, so the top of the chat links to it. */}
+            <a href="#your-cart" className="btn btn-quiet btn-sm lg:hidden">
+              Cart{cartCount > 0 ? ` (${cartCount})` : ""}
+            </a>
+            {messages.length > 0 && (
+              <button type="button" className="btn btn-quiet btn-sm" onClick={newChat} disabled={busy}>
+                New chat
+              </button>
+            )}
+          </div>
         </header>
         {(voice.canListen || voice.canSpeak) && (
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-b border-stone-200 px-4 py-2 text-xs text-stone-600">
-            <span className="font-semibold text-stone-900">Voice</span>
+            <span className="hidden font-semibold text-stone-900 sm:inline">Voice</span>
             {voice.canSpeak && (
               <label className="flex cursor-pointer items-center gap-1.5 select-none">
                 <input type="checkbox" className="h-3.5 w-3.5 accent-stone-900" checked={readAloud} onChange={(event) => toggleReadAloud(event.target.checked)} />
-                Read replies aloud
+                <span>
+                  Read <span className="hidden sm:inline">replies </span>aloud
+                </span>
               </label>
             )}
             {voice.canListen && (
@@ -253,8 +305,9 @@ export default function GeniePage() {
             )}
             {voice.canListen && (
               <label className="flex items-center gap-1.5">
-                I speak
+                <span className="hidden sm:inline">I speak</span>
                 <select
+                  aria-label="The language I speak"
                   className="rounded-md border border-stone-300 bg-white px-1.5 py-0.5 text-xs text-stone-900"
                   value={voiceLanguage}
                   onChange={(event) => chooseVoiceLanguage(event.target.value)}
@@ -273,7 +326,7 @@ export default function GeniePage() {
 
         <div className="flex-1 overflow-y-auto px-4 py-5" aria-live="polite">
           {messages.length === 0 ? (
-            <StartScreen user={user} memory={memory} ideas={ideas} onSend={send} />
+            <StartScreen user={user} memory={memory} ideas={ideas} mood={mood} onSend={send} />
           ) : (
             <div className="flex flex-col gap-4">
               {messages.map((message) =>
@@ -319,7 +372,7 @@ export default function GeniePage() {
                 ),
               )}
               {status === "submitted" && (
-                <div className="flex gap-1 self-start rounded-2xl rounded-bl-sm bg-stone-100 px-3.5 py-3" role="status" aria-label="Genie is thinking">
+                <div className="flex gap-1 self-start rounded-2xl rounded-bl-sm bg-stone-100 px-3.5 py-3" role="status" aria-label="Genie is working on it">
                   {[0, 1, 2].map((dot) => (
                     <span key={dot} className="h-1.5 w-1.5 animate-dot rounded-full bg-stone-500" style={{ animationDelay: `${dot * 0.15}s` }} />
                   ))}
@@ -370,6 +423,15 @@ export default function GeniePage() {
             {voice.problem}
           </p>
         )}
+        {replies.length > 0 && (
+          <div className="flex gap-2 overflow-x-auto border-t border-stone-200 px-3 py-2">
+            {replies.map((reply) => (
+              <button key={reply} type="button" className="chip shrink-0" onClick={() => send(reply)}>
+                {reply}
+              </button>
+            ))}
+          </div>
+        )}
         <form
           className="flex gap-2 border-t border-stone-200 p-3"
           onSubmit={(event) => {
@@ -381,7 +443,7 @@ export default function GeniePage() {
             className="h-11 min-w-0 flex-1 rounded-lg border border-stone-300 bg-white px-3 text-base outline-none placeholder:text-stone-400 focus:border-stone-900 focus:ring-1 focus:ring-stone-900"
             value={input}
             onChange={(event) => setInput(event.target.value)}
-            placeholder={voice.listening ? "Listening…" : "Ask for food, change the cart, or say yes to an order"}
+            placeholder={voice.listening ? "Listening…" : "Ask for food…"}
             aria-label="Message to Genie"
             maxLength={500}
             autoFocus
@@ -389,7 +451,7 @@ export default function GeniePage() {
           {voice.canListen && !busy && (
             <button
               type="button"
-              className={`btn h-11 ${voice.listening ? "bg-red-700 text-white hover:bg-red-800" : "btn-quiet"}`}
+              className={`btn h-11 px-3 sm:px-4 ${voice.listening ? "bg-red-700 text-white hover:bg-red-800" : "btn-quiet"}`}
               onClick={pressSpeak}
               aria-pressed={voice.listening}
             >
@@ -401,7 +463,7 @@ export default function GeniePage() {
               Stop
             </button>
           ) : (
-            <button type="submit" className="btn btn-primary h-11 px-5" disabled={!input.trim()}>
+            <button type="submit" className="btn btn-primary h-11 px-4 sm:px-5" disabled={!input.trim()}>
               Send
             </button>
           )}
