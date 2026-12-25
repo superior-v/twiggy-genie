@@ -16,7 +16,7 @@ Accounts, profiles, the commerce API, the MCP server, Genie and the evals are do
 
 | Requirement | Status |
 | --- | --- |
-| M1 Auth and profile | Live: sign-up, login, logout, profile page, API tokens |
+| M1 Auth and profile | Live: sign-up, login, logout, profile page, API tokens. **Try it without an account** starts a guest session in one click |
 | M2 Commerce API | Live: search with filters and ETA, menus, cart, order lifecycle, closed-restaurant rule |
 | M3 MCP server | Live at `/mcp`: the eight required tools plus five more, typed input and output schemas, one bearer token per user. Checked with MCP Inspector and two versions of the official client. |
 | M4 Genie agent | Live at `/genie`: multi-turn chat over the same MCP tools ("make it two", "swap the paneer for something less spicy"), one clarifying question when a request is too vague, and it always shows the order summary and waits for a yes. Checked by hand with 14 scripted conversations and in a browser; the measured eval is M6. |
@@ -28,9 +28,11 @@ Accounts, profiles, the commerce API, the MCP server, Genie and the evals are do
 | Bonus: suggestions by time of day | Live: breakfast, lunch, snack, dinner or late-night ideas, picked in code from what the user can order. On the chat start screen, in Genie's answers ("what do you recommend?", "I'm hungry") and as the MCP tool `get_suggestions`. |
 | Bonus: Hinglish | Live: Genie understands requests in Hinglish ("kuch meetha khana hai, 150 ke andar", "do kar do") and answers in Hinglish, and the yes/no check before an order reads "haan" and "nahi" too. Tried by hand in a few conversations, not part of the eval; now and then a reply still comes back in English. |
 | Bonus: voice ordering | Live in Chrome, Edge and Safari: a **Speak** button turns what you say into a chat message, and **Read replies aloud** reads Genie's answers. With **Hands-free** on, the microphone opens again after each reply, so a whole order can be made by talking, until you say "stop". You can speak English or Hindi. A spoken "yes" goes through the same server check as a typed one. Uses the browser's own speech features; Firefox has no speech recognition, so the button is hidden there |
-| Bonus: group orders | Live: **Order with friends** gives a link; friends add dishes from the restaurant's menu without an account, and the host moves the list into their own cart. Each dish enters the cart through the same checks as any other, and the host still gets an order summary and has to say yes |
+| Bonus: group orders | Live: **Order with friends** gives a link; friends add dishes from the restaurant's menu without an account, and the host moves the list into their own cart. Each dish enters the cart through the same checks as any other, and the host still gets an order summary and has to say yes. The page also shows **who owes what**, one line per person, which can be copied into a group chat |
 
 ## Test logins
+
+The quickest way in needs no login: on the home page press **Try it without an account**. You get a guest account (a vegetarian with a peanut allergy in Bengaluru, which you can change on the profile page). Logging out deletes it. A guest has no past orders, so to see the memory use a demo account.
 
 Three demo accounts are on the live site. Log in at [/login](https://twiggy-genie-blond-nine.vercel.app/login), then open **Ask Genie**.
 
@@ -66,8 +68,8 @@ npm run dev                  # http://localhost:3000
 
 | Command | What it does |
 | --- | --- |
-| `npm test` | 157 unit tests: the rules, the search logic checked against the dataset, the memory summary, the order event stream, the time-of-day suggestions, the MCP tool list, Genie's confirmation and price-limit checks and its memory text, and the eval scorer |
-| `npm run check:api` | 83 end-to-end checks against a running server. Add `-- https://twiggy-genie-blond-nine.vercel.app` to check the live site. |
+| `npm test` | 161 unit tests: the rules, the search logic checked against the dataset, the memory summary, the order event stream, the time-of-day suggestions, the MCP tool list, Genie's confirmation and price-limit checks and its memory text, and the eval scorer |
+| `npm run check:api` | 93 end-to-end checks against a running server. Add `-- https://twiggy-genie-blond-nine.vercel.app` to check the live site. |
 | `npm run check:mcp` | 65 end-to-end checks of the MCP server, using the official MCP client. Takes the same optional URL. |
 | `npm run genie -- "message" "next message"` | Talk to Genie from the terminal as a fresh test user. Needs a running server and `GEMINI_API_KEY`. |
 | `npm run eval` | Run the 40 sample intents through Genie and score them. Needs a running server and `GEMINI_API_KEY`. Takes about 10 minutes. |
@@ -281,7 +283,8 @@ All routes except the first three need a token (or the session cookie from loggi
 | --- | --- |
 | `POST /api/eval/token` | Create a fresh test user from a profile, return a token |
 | `POST /api/auth/signup`, `POST /api/auth/login` | Create an account, start a session |
-| `POST /api/auth/logout` | End the session |
+| `POST /api/auth/guest` | Start a guest session: a new user with a sample profile and no email or password. At most 120 an hour |
+| `POST /api/auth/logout` | End the session. For a guest this also deletes the guest account |
 | `GET /api/me`, `PATCH /api/me` | Read or change the profile |
 | `GET /api/preferences` | What past orders say about the user: the usual, the last order, favourites |
 | `GET /api/suggestions` | Dishes that suit the time of day and that the user can order |
@@ -323,5 +326,6 @@ Errors look like `{"error": {"code": "ALLERGEN_CONFLICT", "message": "..."}}`.
 | 23 Dec | Claude Code | Drafting the time-of-day suggestions: the meal-time table and picking rules with unit tests against the dataset, the `get_suggestions` tool and route, the lines in Genie's instructions and the cards on the chat start screen; testing in scripted conversations and re-running 17 of the sample intents; from that run, limiting the memory rules to customers with past orders and rewording the second confirmation |
 | 23 Dec | Claude Code | Reworking the look of every page: one text font, flat cards, a plain wordmark, the veg and non-veg mark beside dishes, the order tracker as a five-part bar, and phone-width layouts. Its first version used a star logo, gradients and emoji; I rejected that and had the decoration removed. No API, MCP or Genie behaviour changed, apart from `veg_type` being added to each suggestion |
 | 24 Dec | Claude Code | Drafting voice ordering: the hook around the browser's speech recognition and speech synthesis, the function that makes a reply readable aloud and its unit tests, and the Speak button and read-aloud switch on the chat page; testing the wiring with a stand-in microphone |
+| 25 Dec | Claude Code | Drafting the guest session (route, the hourly ceiling, deleting a guest on logout, the button on the home and login pages) and the bill split for group orders, with unit tests and 10 more end-to-end checks |
 | 25 Dec | Claude Code | Running the full eval of the finished code and listing all 40 conversations for me to read; drafting the voice upgrade (hands-free conversation, sentence-by-sentence reading, voice choice, Hindi listening, Hindi-script yes and no words in the confirmation check) with unit tests; testing it with a stand-in microphone |
 | 24 Dec | Claude Code | Drafting group orders: the two tables and migration, the service functions and their unit tests, the six routes, the two pages, and the end-to-end checks; finding and fixing the Suspense boundary Next.js needs for a page with a changing address |

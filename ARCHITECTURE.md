@@ -68,6 +68,7 @@ One mechanism serves the website, the REST API and the MCP server: a random toke
 - Passwords are hashed with scrypt and a per-user random salt, and compared in constant time.
 - `requireUser(request)` in `src/lib/auth.ts` is the first line of every protected route.
 - `POST /api/eval/token` is open on purpose: the contest's tests call it without credentials. Users it creates are marked `is_eval`.
+- **Guests** (`src/lib/guest.ts`): `POST /api/auth/guest` makes an ordinary user row with a sample profile and no email or password, and signs the browser in. There is no separate "guest mode" in the code: a guest's cart and orders go through exactly the same functions, so there is nothing extra to get wrong. Two things are special. The endpoint is open, so it refuses once 120 guests have been made in an hour (counted in the database, since a serverless function has no memory between requests). And logging out deletes the guest's row, which takes its cart, orders and tokens with it, so abandoned guests do not pile up from people who log out; those who just close the tab stay until their session expires.
 
 ## The MCP server
 
@@ -157,6 +158,7 @@ A group order is a list, not an order. The host starts one for a restaurant and 
 - **What the link allows:** see the menu and the list, add dishes, remove your own picks (matched by a random key kept in your browser). It does not allow seeing the host's profile, cart, orders or address, or moving the list to a cart.
 - **The host's rules apply to friends' picks,** because the dishes end up in the host's cart and "the cart never holds the user's allergen" is a rule with no exceptions. Such a dish shows as "Not available" with no reason given, so a link never tells its holder what the host is allergic to.
 - **Friends' names never reach the model.** They are shown on the page only; the moved cart contains dish ids and quantities.
+- **Who owes what:** `splitBill` adds up each person's dishes. People are told apart by their browser key, not their name, so two friends with the same name get a line each, and the amounts always add up to the total. The keys themselves are never sent to the page.
 - **Limits:** 40 picks per list, 10 of a dish per pick, one open list per host, and a link stops taking dishes after 24 hours.
 - **Trade-offs:** a friend cannot order something the host's diet forbids, even though the friend would be the one eating it. The page re-reads the list every 5 seconds instead of holding a stream open, since a list changes rarely. There is no rate limit on the link beyond the 40-pick cap. MCP has no group-order tools: the brief fixes the tool names, and a group order ends as a normal cart that the existing tools handle.
 
