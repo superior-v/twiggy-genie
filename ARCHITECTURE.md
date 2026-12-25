@@ -164,9 +164,12 @@ A group order is a list, not an order. The host starts one for a restaurant and 
 
 Voice is a thin layer in the browser (`src/components/genie/voice.ts`); the server does not know it exists.
 
-- **Speech in:** the browser's speech recognition (`en-IN`) turns one spoken sentence into text. The text is shown in the message box as it is heard and sent through the normal chat when the sentence ends.
+- **Speech in:** the browser's speech recognition turns one spoken sentence into text, in Indian English or Hindi as the customer chooses. The text is shown in the message box as it is heard and sent through the normal chat when the sentence ends.
 - **Speech out:** when a turn finishes, the reply's text is read with the browser's speech synthesis, after `speakableText` removes markdown signs and order ids and turns "Rs 286" into "286 rupees". It is off until the customer switches it on, and the choice is kept in the browser.
-- **Why nothing changes on the server:** a spoken "yes" arrives as the same text as a typed "yes", so the confirmation id, the second ask above Rs 2,000 and every cart rule apply unchanged. A misheard word can at worst produce an order summary the customer then declines.
+- **Read in sentences:** `speechChunks` cuts a reply into sentences and each is queued separately. Chrome stops in the middle of one long piece of text, and short pieces let "stop" take effect sooner. `pickVoice` prefers a natural-sounding voice of the right language, and a piece in Hindi script gets a Hindi voice.
+- **Hands-free:** a small loop in the chat page. A finished reply is read aloud; when the last sentence ends, the microphone opens; the sentence heard is sent; and so on. The microphone is never open while Genie is speaking, so Genie does not hear itself. The loop ends on a stop phrase (`isStopPhrase`, matched as a whole phrase and handled in the browser, never sent), on silence, on an error, or on **End voice**.
+- **Hindi and the yes rule:** the Hindi microphone writes Hindi script, so `isExplicitYes` (server side, `src/genie/confirmation.ts`) also knows "हाँ", "ठीक है" and the like, and treats any Hindi "no" word as a refusal. Before this, a Hindi yes was simply not accepted: the rule fails closed.
+- **Why nothing else changes on the server:** a spoken "yes" arrives as the same text as a typed "yes", so the confirmation id, the second ask above Rs 2,000 and every cart rule apply unchanged. A misheard word can at worst produce an order summary the customer then declines.
 - **Trade-off:** no audio model of our own means no cost and no new endpoint, but quality depends on the browser, and Firefox has no speech recognition (the Speak button is hidden there).
 
 ### Live order tracking

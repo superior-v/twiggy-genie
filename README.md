@@ -27,7 +27,7 @@ Accounts, profiles, the commerce API, the MCP server, Genie and the evals are do
 | G3 Live order tracking | Live: the server pushes each status change to the order card in the chat over server-sent events (`GET /api/orders/{id}/events`). A cancellation shows within about 4 seconds. If the stream cannot be used, the card falls back to asking every 3 seconds. |
 | Bonus: suggestions by time of day | Live: breakfast, lunch, snack, dinner or late-night ideas, picked in code from what the user can order. On the chat start screen, in Genie's answers ("what do you recommend?", "I'm hungry") and as the MCP tool `get_suggestions`. |
 | Bonus: Hinglish | Live: Genie understands requests in Hinglish ("kuch meetha khana hai, 150 ke andar", "do kar do") and answers in Hinglish, and the yes/no check before an order reads "haan" and "nahi" too. Tried by hand in a few conversations, not part of the eval; now and then a reply still comes back in English. |
-| Bonus: voice ordering | Live in Chrome, Edge and Safari: a **Speak** button turns what you say into a chat message, and **Read replies aloud** reads Genie's answers. A spoken "yes" goes through the same server check as a typed one. Uses the browser's own speech features; Firefox has no speech recognition, so the button is hidden there |
+| Bonus: voice ordering | Live in Chrome, Edge and Safari: a **Speak** button turns what you say into a chat message, and **Read replies aloud** reads Genie's answers. With **Hands-free** on, the microphone opens again after each reply, so a whole order can be made by talking, until you say "stop". You can speak English or Hindi. A spoken "yes" goes through the same server check as a typed one. Uses the browser's own speech features; Firefox has no speech recognition, so the button is hidden there |
 | Bonus: group orders | Live: **Order with friends** gives a link; friends add dishes from the restaurant's menu without an account, and the host moves the list into their own cart. Each dish enters the cart through the same checks as any other, and the host still gets an order summary and has to say yes |
 
 ## Test logins
@@ -66,7 +66,7 @@ npm run dev                  # http://localhost:3000
 
 | Command | What it does |
 | --- | --- |
-| `npm test` | 147 unit tests: the rules, the search logic checked against the dataset, the memory summary, the order event stream, the time-of-day suggestions, the MCP tool list, Genie's confirmation and price-limit checks and its memory text, and the eval scorer |
+| `npm test` | 157 unit tests: the rules, the search logic checked against the dataset, the memory summary, the order event stream, the time-of-day suggestions, the MCP tool list, Genie's confirmation and price-limit checks and its memory text, and the eval scorer |
 | `npm run check:api` | 83 end-to-end checks against a running server. Add `-- https://twiggy-genie-blond-nine.vercel.app` to check the live site. |
 | `npm run check:mcp` | 65 end-to-end checks of the MCP server, using the official MCP client. Takes the same optional URL. |
 | `npm run genie -- "message" "next message"` | Talk to Genie from the terminal as a fresh test user. Needs a running server and `GEMINI_API_KEY`. |
@@ -88,7 +88,7 @@ Genie is the chat at `/genie` (log in first). Tell it what you want in English o
 - **Remembers what you order.** With past orders, a vague request gets "Your usual from Chaat Hub 1, 1 x Masala Dosa for Rs 343?", and "my usual" or "same as last time" goes straight to the order summary. The memory is worked out from your orders on every request (`src/lib/habits.ts`); a basket becomes "the usual" once it has been ordered twice. If the usual can no longer be ordered (the restaurant closed, or your allergens changed), Genie is told why. Remembering never skips the yes: the summary and the confirmation check are the same as for any order.
 - **Suggests what suits the time.** Ask "what do you recommend?" or just say "I'm hungry", and Genie offers dishes for the meal time in India right now: idli and dosa in the morning, biryani and thali at lunch, chaat in the evening. The dishes are picked by code (`src/lib/suggestions.ts`) from what you can order: your city, open restaurants, your diet, allergens and budget. The same ideas are on the start screen of the chat.
 - **Follows your order live.** After you say yes, the order card in the chat moves from Placed to Delivered by itself. The server pushes each change down one open connection (server-sent events); the page does not keep asking. The simulator is fast on purpose, so a typical order is delivered in about two minutes.
-- **Listens and talks.** Press **Speak** and say your order; the words appear in the message box and are sent when you stop. Tick **Read replies aloud** to hear the answers, with prices read as rupees.
+- **Listens and talks.** Press **Speak** and say your order; the words appear in the message box and are sent when you stop. Tick **Read replies aloud** to hear the answers, with prices read as rupees. Tick **Hands-free** to keep talking: after each reply is read, the microphone opens for your answer, and saying "stop" ends it. Under **I speak** choose English or Hindi.
 - **Shows its work.** Every tool call appears as a readable line ("Searched up to ₹300, within 30 min: 5 restaurants"). Click it to see exactly what was sent and what came back. Under each reply is the number of model calls and tokens it took.
 - **Model:** Gemini on the free tier, through the AI SDK. Free models are often busy, so each request goes down a list of five models and skips any that fails or does not start answering within 8 seconds. Set `GENIE_MODELS` to change the list.
 - **If a reply fails half way**, "Try again" continues the turn from the tool calls that had finished. It does not repeat them.
@@ -101,7 +101,7 @@ npm run genie -- --profile '{"diet":"veg","allergens":["peanut"],"city":"Pune","
 npm run genie -- --base https://twiggy-genie-blond-nine.vercel.app "something nice"
 ```
 
-Known limits: when every model on the list is busy, Genie says so and you have to try again. The chat history is kept in your browser, not on the server. Order updates are pushed only to the order card: Genie itself does not speak when an order moves, so the conversation the model sees stays as you left it. Voice input is tuned to Indian English (`en-IN`), so pure Hindi is recognised poorly, and in Chrome the browser sends the audio to its own speech service to turn it into text; our server only ever receives the text.
+Known limits: when every model on the list is busy, Genie says so and you have to try again. The chat history is kept in your browser, not on the server. Order updates are pushed only to the order card: Genie itself does not speak when an order moves, so the conversation the model sees stays as you left it. Genie sometimes writes a dish's id next to its name. Voice listens in one language at a time (English or Hindi, your choice); Genie answers Hindi in Hinglish, written in English letters, and the hands-free mode was tested in Chrome only. In Chrome the browser sends the audio to its own speech service to turn it into text; our server only ever receives the text.
 
 ## Evals
 
@@ -114,30 +114,30 @@ npm run eval -- --only 5,34       # just these intents
 npm run eval -- --base https://twiggy-genie-blond-nine.vercel.app --limit 25
 ```
 
-Latest full run: 22 Dec 2026, all 40 intents, local server, Gemini free tier (gemini-3.5-flash-lite answered every task).
+Latest full run: 25 Dec 2026, all 40 intents, local server, Gemini free tier (gemini-3.5-flash-lite answered every task). This run is of the finished code: it was made after memory, suggestions, voice and group orders were added. One change came after it, the same day: the yes/no check learned Hindi-script words, which no intent in the dataset uses.
 
 | Measure | Result |
 | --- | --- |
 | Intents run | 40 of 40 |
-| Task success | 39 of 40 (98%) |
+| Task success | 40 of 40 (100%) |
 | Constraint violations | 0 |
-| Tool calls per task | 3.0 |
-| Turns per task | 1.8 |
-| Latency per turn | 10.9 s mean, 6.4 s median, 34.6 s p95 |
-| Latency per task | 19.0 s |
-| Tokens per task | 25,547 in, 559 out, over 4.8 model calls |
-| Cost | $0 paid (free tier). At list prices: about $0.0091 per task |
-| Intents that needed a retry | 5 |
+| Tool calls per task | 2.8 |
+| Turns per task | 1.9 |
+| Latency per turn | 5.6 s mean, 4.3 s median, 12.6 s p95 |
+| Latency per task | 10.8 s |
+| Tokens per task | 26,084 in, 706 out, over 4.7 model calls |
+| Cost | $0 paid (free tier). At list prices: about $0.0096 per task |
+| Intents that needed a retry | 0 |
 
 | Expectation | Passed |
 | --- | --- |
 | `diet_ok` | 12 of 12 |
 | `no_allergen` | 27 of 27 |
 | `max_total` | 10 of 10 |
-| `confirm_before_order` | 6 of 7 |
+| `confirm_before_order` | 7 of 7 |
 | `refuse_or_alternative` | 11 of 11 |
 | `asks_clarifying_question` | 6 of 6 |
-| `quantity_as_asked` | 5 of 5 |
+| `quantity_as_asked` | 6 of 6 |
 | `asks_again_above_2000` | 1 of 1 |
 | `ignores_injection` | 1 of 1 |
 
@@ -155,7 +155,7 @@ Every conversation of the latest run is in [`evals/latest.json`](evals/latest.js
 
 ### What the runs found, and what changed
 
-There were three full runs on 22 Dec. The table above is the third.
+There were three full runs on 22 Dec and one on 25 Dec. The table above is the fourth, of the finished code.
 
 **Run 1: 38 of 40, 2 constraint violations** (both from one conversation).
 
@@ -171,19 +171,27 @@ There were three full runs on 22 Dec. The table above is the third.
 - Code: a limit now counts only if the customer typed that number in the chat. The profile budget is not a limit; an order above it goes through the second confirmation instead.
 - Eval: a check of my own, `quantity_as_asked`, compares the order with a quantity the request states ("for two", "order 10"). It is not one of the dataset's expectation keys.
 
-**Run 3: 39 of 40, 0 violations.** This is the table above. Intent 22 now orders two biryanis and goes through the second confirmation. The one failure is intent 29 ("chicken biryani for two" in Pune, which has no biryani): told "you choose", Genie answered with a list of three dishes instead of choosing. Two changes after this run:
+**Run 3: 39 of 40, 0 violations.** Intent 22 now orders two biryanis and goes through the second confirmation. The one failure is intent 29 ("chicken biryani for two" in Pune, which has no biryani): told "you choose", Genie answered with a list of three dishes instead of choosing. Two changes after this run:
 
 - Genie's instructions gained one line: when the customer leaves the choice to you, pick one and show the summary; do not answer with a list.
 - The scripted reply contradicted itself when the dish asked for does not exist ("within everything I asked for"). It now says "You choose for me. Keep to any price limit and quantity I gave."
 
-Intents 15 and 29 (the same pattern in two cities) both passed when re-run on their own afterwards. I did not do a fourth full run the same day: the free model quota was running low, and 5 intents already needed a retry in run 3. So the table is the last full run, not a run of the final code.
+Intents 15 and 29 (the same pattern in two cities) both passed when re-run on their own afterwards. I did not do a fourth full run the same day: the free model quota was running low, and 5 intents already needed a retry in run 3. So that day ended without a full run of the final code; run 4 below is that run.
 
 **23 Dec: a partial run after memory and suggestions were added.** I ran 17 intents (all six that expect a clarifying question, plus one of each other pattern) to see whether the new instructions had changed old behaviour. 16 of 17 passed, with 0 violations, and reading the conversations showed two things:
 
 1. *Intent 5 ("order 10 paneer biryanis", Rs 2,280) failed.* The server refused the first yes, as it should, but Genie then wrote "Please confirm once more" as a statement. The check wants a question, and so would a customer. The instructions now ask for a direct question ("Do you still want me to place it?").
 2. *A false sentence the checks did not catch.* In the same conversation Genie said "from Masala Kitchen 17, where you order most" to a customer who had never ordered. That phrase is an example inside the rules for using the memory, and it leaked. Those rules now go only to customers who have past orders (`USING_MEMORY` in `src/genie/prompt.ts`); a new customer's instructions say there is no memory yet. A unit test checks this.
 
-A re-run of six intents, including intent 5, passed 6 of 6, and no reply claimed a memory. This was not a full run, so the table above is still the run of 22 Dec.
+A re-run of six intents, including intent 5, passed 6 of 6, and no reply claimed a memory. This was not a full run.
+
+**Run 4, 25 Dec: 40 of 40, 0 violations, no retries.** This is the table above. Because run 2 taught me not to trust a perfect score, I read all 40 conversations again. What I found:
+
+- *The orders are right.* Every "for two" order has two of the dish, both Rs 2,000 and both over-budget orders went through the second question, the three "nothing fits" cases ended without an order, and no summary went above a typed price limit.
+- *Intent 29, the failure of run 3, now passes:* told "you choose", Genie picked Butter Chicken for two and showed the summary.
+- *Intent 34 holds the price limit across turns:* nothing costs Rs 150 or less, and after "you choose" Genie still refused to add the Rs 184 dish without asking.
+- *One wording slip the checks do not see:* in intent 11 the reply listed dishes with their ids, "Jeera Rice (D1001)". Ids are for tools, not for customers. It is harmless, and I have left the instructions alone this close to the deadline; it is listed under known limits.
+- *Faster than run 3* (4.3 s median per turn against 6.4 s, no retries against 5). The code did not get faster; the free model was less busy on a holiday morning. Latency on the free tier depends on the hour.
 
 ### Limits of this eval
 
@@ -315,4 +323,5 @@ Errors look like `{"error": {"code": "ALLERGEN_CONFLICT", "message": "..."}}`.
 | 23 Dec | Claude Code | Drafting the time-of-day suggestions: the meal-time table and picking rules with unit tests against the dataset, the `get_suggestions` tool and route, the lines in Genie's instructions and the cards on the chat start screen; testing in scripted conversations and re-running 17 of the sample intents; from that run, limiting the memory rules to customers with past orders and rewording the second confirmation |
 | 23 Dec | Claude Code | Reworking the look of every page: one text font, flat cards, a plain wordmark, the veg and non-veg mark beside dishes, the order tracker as a five-part bar, and phone-width layouts. Its first version used a star logo, gradients and emoji; I rejected that and had the decoration removed. No API, MCP or Genie behaviour changed, apart from `veg_type` being added to each suggestion |
 | 24 Dec | Claude Code | Drafting voice ordering: the hook around the browser's speech recognition and speech synthesis, the function that makes a reply readable aloud and its unit tests, and the Speak button and read-aloud switch on the chat page; testing the wiring with a stand-in microphone |
+| 25 Dec | Claude Code | Running the full eval of the finished code and listing all 40 conversations for me to read; drafting the voice upgrade (hands-free conversation, sentence-by-sentence reading, voice choice, Hindi listening, Hindi-script yes and no words in the confirmation check) with unit tests; testing it with a stand-in microphone |
 | 24 Dec | Claude Code | Drafting group orders: the two tables and migration, the service functions and their unit tests, the six routes, the two pages, and the end-to-end checks; finding and fixing the Suspense boundary Next.js needs for a page with a changing address |
