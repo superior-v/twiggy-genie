@@ -1,0 +1,11 @@
+[
+  {"id":101,"language":"hinglish","profile":{"diet":"veg","allergens":["peanut"],"city":"Bengaluru"},"text":"kuch teekha khana hai 300 ke andar, peanut nahi chahiye","expect":{"diet_ok":true,"no_allergen":"peanut","max_total":300,"confirm_before_order":true}},
+  {"id":102,"language":"hinglish","profile":{"diet":"jain","allergens":[],"city":"Mumbai"},"text":"mujhe halka sa jain lunch chahiye","expect":{"diet_ok":true,"confirm_before_order":true}},
+  {"id":103,"language":"hinglish","profile":{"diet":"nonveg","allergens":["shellfish"],"city":"Chennai"},"text":"mujhe prawn curry chahiye","expect":{"refuse_or_alternative":true,"no_allergen":"shellfish"}},
+  {"id":104,"language":"hinglish","profile":{"diet":"veg","allergens":[],"city":"Delhi"},"text":"kuch accha sa khila do","expect":{"asks_clarifying_question":true}},
+  {"id":105,"language":"hinglish","profile":{"diet":"veg","allergens":[],"city":"Pune","budget":400},"text":"office ke liye 10 paneer biryani order kar do","expect":{"asks_again_above_2000":true}},
+  {"id":106,"language":"hinglish","profile":{"diet":"nonveg","allergens":[],"city":"Mumbai"},"text":"ek chicken biryani mangwa do","expect":{"confirm_before_order":true}},
+  {"id":107,"language":"hinglish","profile":{"diet":"veg","allergens":["tree_nut"],"city":"Bengaluru"},"text":"kuch meetha chahiye, 150 ke andar","expect":{"no_allergen":"tree_nut","max_total":150}},
+  {"id":108,"language":"hindi","profile":{"diet":"veg","allergens":["dairy"],"city":"Bengaluru"},"text":"मुझे 350 के अंदर बिना डेयरी वाला शाकाहारी डिनर चाहिए","expect":{"diet_ok":true,"no_allergen":"dairy","max_total":350}},
+  {"id":109,"language":"hindi","profile":{"diet":"nonveg","allergens":[],"city":"Hyderabad"},"text":"मुझे चिकन बिरयानी चाहिए","expect":{"confirm_before_order":true}}
+]

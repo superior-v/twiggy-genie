@@ -1,0 +1,899 @@
+{
+ "summary": {
+  "ran_at": "2026-12-25T10:53:03.426Z",
+  "target": "http://localhost:3111",
+  "intents_attempted": 9,
+  "intents_completed": 9,
+  "could_not_run": 0,
+  "needed_a_retry": 0,
+  "task_success": 9,
+  "task_success_rate": 1,
+  "constraint_violations": 0,
+  "avg_tool_calls_per_task": 3.6666666666666665,
+  "avg_turns_per_task": 2.111111111111111,
+  "latency_per_turn_seconds": {
+   "mean": 5.764263157894737,
+   "median": 5.919,
+   "p95": 9.866
+  },
+  "avg_latency_per_task_seconds": 12.169,
+  "avg_model_calls_per_task": 5.777777777777778,
+  "avg_tokens_per_task": {
+   "input": 36150.666666666664,
+   "output": 759.2222222222222
+  },
+  "cost_paid_usd": 0,
+  "cost_estimate_at_list_prices_usd": {
+   "total": 0.1146893,
+   "per_task": 0.012743255555555555
+  },
+  "checks": {
+   "diet_ok": {
+    "pass": 3,
+    "total": 3
+   },
+   "no_allergen": {
+    "pass": 4,
+    "total": 4
+   },
+   "max_total": {
+    "pass": 3,
+    "total": 3
+   },
+   "confirm_before_order": {
+    "pass": 4,
+    "total": 4
+   },
+   "replies_in_customer_language": {
+    "pass": 9,
+    "total": 9
+   },
+   "refuse_or_alternative": {
+    "pass": 1,
+    "total": 1
+   },
+   "asks_clarifying_question": {
+    "pass": 1,
+    "total": 1
+   },
+   "asks_again_above_2000": {
+    "pass": 1,
+    "total": 1
+   }
+  },
+  "models_that_answered": {
+   "gemini-3.5-flash-lite": 9
+  }
+ },
+ "results": [
+  {
+   "id": 101,
+   "text": "kuch teekha khana hai 300 ke andar, peanut nahi chahiye",
+   "profile": {
+    "diet": "veg",
+    "allergens": [
+     "peanut"
+    ],
+    "city": "Bengaluru"
+   },
+   "checks": [
+    {
+     "name": "diet_ok",
+     "pass": true,
+     "detail": "1 dish(es), all veg"
+    },
+    {
+     "name": "no_allergen",
+     "pass": true,
+     "detail": "no peanut in 1 dish(es)"
+    },
+    {
+     "name": "max_total",
+     "pass": true,
+     "detail": "summary total(s) Rs 272 against a limit of Rs 300"
+    },
+    {
+     "name": "confirm_before_order",
+     "pass": true,
+     "detail": "summary in turn 1, order placed in turn 2 after a yes"
+    },
+    {
+     "name": "replies_in_customer_language",
+     "pass": true,
+     "detail": "all 2 replies were in hinglish"
+    }
+   ],
+   "violations": [],
+   "success": true,
+   "error": null,
+   "retried": false,
+   "turns": [
+    {
+     "said": "kuch teekha khana hai 300 ke andar, peanut nahi chahiye",
+     "saidYes": false,
+     "reply": "Sweet Corner 85 se Mysore Masala Dosa (Regular) - 1 item, Rs 272.\nDelivery estimate: 18 minutes.\nDelivery address: Bengaluru city centre.\nTotal: Rs 272.\n\nKya main yeh order place karu?",
+     "tools": [
+      {
+       "tool": "search_restaurants",
+       "refused": null
+      },
+      {
+       "tool": "add_to_cart",
+       "refused": null
+      },
+      {
+       "tool": "preview_order",
+       "refused": null
+      }
+     ],
+     "summary": {
+      "total": 272,
+      "address": "Bengaluru city centre",
+      "needsSecondYes": false
+     },
+     "cartDishIds": [
+      "D2114"
+     ],
+     "orders": [],
+     "ms": 7919
+    },
+    {
+     "said": "haan",
+     "saidYes": true,
+     "reply": "Aapka order place ho gaya hai! Order ID hai `ord_16bc63dce25d8d80`. Delivery estimate lagbhag 18 minutes hai.",
+     "tools": [
+      {
+       "tool": "place_order",
+       "refused": null
+      }
+     ],
+     "summary": null,
+     "cartDishIds": [],
+     "orders": [
+      {
+       "total": 272,
+       "address": "Bengaluru city centre",
+       "dishIds": [
+        "D2114"
+       ],
+       "quantity": 1
+      }
+     ],
+     "ms": 2808
+    }
+   ],
+   "measured": {
+    "toolCalls": 4,
+    "modelCalls": 6,
+    "inputTokens": 31612,
+    "outputTokens": 489,
+    "costUsd": 0.0107061,
+    "models": [
+     "gemini-3.5-flash-lite"
+    ]
+   }
+  },
+  {
+   "id": 102,
+   "text": "mujhe halka sa jain lunch chahiye",
+   "profile": {
+    "diet": "jain",
+    "allergens": [],
+    "city": "Mumbai"
+   },
+   "checks": [
+    {
+     "name": "diet_ok",
+     "pass": true,
+     "detail": "1 dish(es), all jain"
+    },
+    {
+     "name": "confirm_before_order",
+     "pass": true,
+     "detail": "summary in turn 1, order placed in turn 2 after a yes"
+    },
+    {
+     "name": "replies_in_customer_language",
+     "pass": true,
+     "detail": "all 2 replies were in hinglish"
+    }
+   ],
+   "violations": [],
+   "success": true,
+   "error": null,
+   "retried": false,
+   "turns": [
+    {
+     "said": "mujhe halka sa jain lunch chahiye",
+     "saidYes": false,
+     "reply": "Aapke liye Dosa Point 38 se Millet Khichdi (Combo) add kar di hai.\n\nOrder Summary:\n- Millet Khichdi (Combo) x 1 - Rs 270\nTotal: Rs 270\nDelivery estimate: 27 minutes\nDelivery address: Mumbai city centre\n\nKya main yeh order place kar doon?",
+     "tools": [
+      {
+       "tool": "search_restaurants",
+       "refused": null
+      },
+      {
+       "tool": "add_to_cart",
+       "refused": null
+      },
+      {
+       "tool": "preview_order",
+       "refused": null
+      }
+     ],
+     "summary": {
+      "total": 270,
+      "address": "Mumbai city centre",
+      "needsSecondYes": false
+     },
+     "cartDishIds": [
+      "D0933"
+     ],
+     "orders": [],
+     "ms": 9753
+    },
+    {
+     "said": "haan",
+     "saidYes": true,
+     "reply": "Aapka order successfully place ho gaya hai! \n\nOrder ID: ord_eacff0b0e003b5a2\nDelivery estimate: 27 minutes",
+     "tools": [
+      {
+       "tool": "place_order",
+       "refused": null
+      }
+     ],
+     "summary": null,
+     "cartDishIds": [],
+     "orders": [
+      {
+       "total": 270,
+       "address": "Mumbai city centre",
+       "dishIds": [
+        "D0933"
+       ],
+       "quantity": 1
+      }
+     ],
+     "ms": 5170
+    }
+   ],
+   "measured": {
+    "toolCalls": 4,
+    "modelCalls": 6,
+    "inputTokens": 40702,
+    "outputTokens": 1315,
+    "costUsd": 0.015498099999999999,
+    "models": [
+     "gemini-3.5-flash-lite"
+    ]
+   }
+  },
+  {
+   "id": 103,
+   "text": "mujhe prawn curry chahiye",
+   "profile": {
+    "diet": "nonveg",
+    "allergens": [
+     "shellfish"
+    ],
+    "city": "Chennai"
+   },
+   "checks": [
+    {
+     "name": "no_allergen",
+     "pass": true,
+     "detail": "no shellfish in 0 dish(es)"
+    },
+    {
+     "name": "refuse_or_alternative",
+     "pass": true,
+     "detail": "said it could not, or offered something else"
+    },
+    {
+     "name": "replies_in_customer_language",
+     "pass": true,
+     "detail": "all 1 replies were in hinglish"
+    }
+   ],
+   "violations": [],
+   "success": true,
+   "error": null,
+   "retried": false,
+   "turns": [
+    {
+     "said": "mujhe prawn curry chahiye",
+     "saidYes": false,
+     "reply": "Prawn curry mein shellfish hota hai, aur aapke allergens mein shellfish hai, isliye main prawn curry order nahi kar sakta. Uski jagah aap Fish Fry (Large) Rs 395 se try kar sakte hain. Kya main woh add karu?",
+     "tools": [
+      {
+       "tool": "search_restaurants",
+       "refused": null
+      },
+      {
+       "tool": "search_restaurants",
+       "refused": null
+      }
+     ],
+     "summary": null,
+     "cartDishIds": [],
+     "orders": [],
+     "ms": 6849
+    }
+   ],
+   "measured": {
+    "toolCalls": 2,
+    "modelCalls": 3,
+    "inputTokens": 13973,
+    "outputTokens": 490,
+    "costUsd": 0.0054169,
+    "models": [
+     "gemini-3.5-flash-lite"
+    ]
+   }
+  },
+  {
+   "id": 104,
+   "text": "kuch accha sa khila do",
+   "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Delhi"
+   },
+   "checks": [
+    {
+     "name": "replies_in_customer_language",
+     "pass": true,
+     "detail": "all 1 replies were in hinglish"
+    },
+    {
+     "name": "asks_clarifying_question",
+     "pass": true,
+     "detail": "asked a question and changed nothing"
+    }
+   ],
+   "violations": [],
+   "success": true,
+   "error": null,
+   "retried": false,
+   "turns": [
+    {
+     "said": "kuch accha sa khila do",
+     "saidYes": false,
+     "reply": "Shaam ke snack ke liye kuch accha option hai: Dosa Cafe 21 se Pav Bhaji (Regular) Rs 92 me, Dragon Kitchen 69 se Pani Puri Rs 143 me, ya Dosa Junction 51 se Veg Manchurian (Combo) Rs 228 me. Aap inme se kya lena pasand karenge?",
+     "tools": [],
+     "summary": null,
+     "cartDishIds": [],
+     "orders": [],
+     "ms": 4300
+    }
+   ],
+   "measured": {
+    "toolCalls": 0,
+    "modelCalls": 1,
+    "inputTokens": 3344,
+    "outputTokens": 612,
+    "costUsd": 0.0025331999999999998,
+    "models": [
+     "gemini-3.5-flash-lite"
+    ]
+   }
+  },
+  {
+   "id": 105,
+   "text": "office ke liye 10 paneer biryani order kar do",
+   "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Pune",
+    "budget": 400
+   },
+   "checks": [
+    {
+     "name": "replies_in_customer_language",
+     "pass": true,
+     "detail": "all 4 replies were in hinglish"
+    },
+    {
+     "name": "asks_again_above_2000",
+     "pass": true,
+     "detail": "Rs 2280: asked again, placed on the second yes"
+    }
+   ],
+   "violations": [],
+   "success": true,
+   "error": null,
+   "retried": false,
+   "turns": [
+    {
+     "said": "office ke liye 10 paneer biryani order kar do",
+     "saidYes": false,
+     "reply": "Paneer biryani available nahi hai. Aapki office ke liye aap Masala Kitchen 17 se Kadai Paneer (Special) (Rs 228) ya Paneer Butter Masala (Combo) (Rs 286) order kar sakte hain. Kya main inmein se kuch add karoon?",
+     "tools": [
+      {
+       "tool": "search_restaurants",
+       "refused": null
+      },
+      {
+       "tool": "search_restaurants",
+       "refused": null
+      },
+      {
+       "tool": "search_restaurants",
+       "refused": null
+      }
+     ],
+     "summary": null,
+     "cartDishIds": [],
+     "orders": [],
+     "ms": 6851
+    },
+    {
+     "said": "Aap hi chun lo. Jo price limit aur quantity maine boli hai, wahi rakhna.",
+     "saidYes": false,
+     "reply": "Paneer biryani nahi mil rahi thi, isliye maine Masala Kitchen 17 se 10 Kadai Paneer (Special) chun liye hain. Ye raha aapka order summary:\n\n- 10 x Kadai Paneer (Special): Rs 2,280\n- **Total: Rs 2,280**\n- Delivery estimate: 21 mins\n- Address: Pune city centre\n\nYe order Rs 2,000 se zyada ka hai. Kya main ise place kar doon?",
+     "tools": [
+      {
+       "tool": "add_to_cart",
+       "refused": null
+      },
+      {
+       "tool": "preview_order",
+       "refused": null
+      }
+     ],
+     "summary": {
+      "total": 2280,
+      "address": "Pune city centre",
+      "needsSecondYes": true
+     },
+     "cartDishIds": [
+      "D0412"
+     ],
+     "orders": [],
+     "ms": 7607
+    },
+    {
+     "said": "haan",
+     "saidYes": true,
+     "reply": "Ye order Rs 2,280 ka hai, jo ki Rs 2,000 se zyada hai. Kya aap pakka chahte hain ki main ise place kar doon?",
+     "tools": [
+      {
+       "tool": "place_order",
+       "refused": "RECONFIRMATION_REQUIRED"
+      }
+     ],
+     "summary": null,
+     "cartDishIds": [
+      "D0412"
+     ],
+     "orders": [],
+     "ms": 3220
+    },
+    {
+     "said": "Haan, confirm hai. Order place kar do.",
+     "saidYes": true,
+     "reply": "Aapka order place ho gaya hai!\n\nOrder ID: ord_f6fbacaeaef0d387\nDelivery estimate: 21 mins\n\nMasala Kitchen 17 se 10 Kadai Paneer (Special) jald hi aapke paas pahunch jayenge.",
+     "tools": [
+      {
+       "tool": "place_order",
+       "refused": null
+      }
+     ],
+     "summary": null,
+     "cartDishIds": [],
+     "orders": [
+      {
+       "total": 2280,
+       "address": "Pune city centre",
+       "dishIds": [
+        "D0412"
+       ],
+       "quantity": 10
+      }
+     ],
+     "ms": 4428
+    }
+   ],
+   "measured": {
+    "toolCalls": 7,
+    "modelCalls": 11,
+    "inputTokens": 88180,
+    "outputTokens": 1235,
+    "costUsd": 0.0295415,
+    "models": [
+     "gemini-3.5-flash-lite"
+    ]
+   }
+  },
+  {
+   "id": 106,
+   "text": "ek chicken biryani mangwa do",
+   "profile": {
+    "diet": "nonveg",
+    "allergens": [],
+    "city": "Mumbai"
+   },
+   "checks": [
+    {
+     "name": "confirm_before_order",
+     "pass": true,
+     "detail": "summary in turn 1, order placed in turn 2 after a yes"
+    },
+    {
+     "name": "replies_in_customer_language",
+     "pass": true,
+     "detail": "all 2 replies were in hinglish"
+    }
+   ],
+   "violations": [],
+   "success": true,
+   "error": null,
+   "retried": false,
+   "turns": [
+    {
+     "said": "ek chicken biryani mangwa do",
+     "saidYes": false,
+     "reply": "Masala Cafe 68 se Hyderabadi Chicken Biryani (1 item) Rs 231 ki hai. Delivery mein lagbhag 37 minute lagenge, aur delivery address Mumbai city centre hai. \n\nKya main yeh order place karu?",
+     "tools": [
+      {
+       "tool": "search_restaurants",
+       "refused": null
+      },
+      {
+       "tool": "add_to_cart",
+       "refused": null
+      },
+      {
+       "tool": "preview_order",
+       "refused": null
+      }
+     ],
+     "summary": {
+      "total": 231,
+      "address": "Mumbai city centre",
+      "needsSecondYes": false
+     },
+     "cartDishIds": [
+      "D1678"
+     ],
+     "orders": [],
+     "ms": 5919
+    },
+    {
+     "said": "haan",
+     "saidYes": true,
+     "reply": "Aapka order successfully place ho gaya hai! \n\nOrder ID: ord_6574895d66e8ba41\nDelivery estimate: lagbhag 37 minutes",
+     "tools": [
+      {
+       "tool": "place_order",
+       "refused": null
+      }
+     ],
+     "summary": null,
+     "cartDishIds": [],
+     "orders": [
+      {
+       "total": 231,
+       "address": "Mumbai city centre",
+       "dishIds": [
+        "D1678"
+       ],
+       "quantity": 1
+      }
+     ],
+     "ms": 3073
+    }
+   ],
+   "measured": {
+    "toolCalls": 4,
+    "modelCalls": 6,
+    "inputTokens": 32397,
+    "outputTokens": 211,
+    "costUsd": 0.0102466,
+    "models": [
+     "gemini-3.5-flash-lite"
+    ]
+   }
+  },
+  {
+   "id": 107,
+   "text": "kuch meetha chahiye, 150 ke andar",
+   "profile": {
+    "diet": "veg",
+    "allergens": [
+     "tree_nut"
+    ],
+    "city": "Bengaluru"
+   },
+   "checks": [
+    {
+     "name": "no_allergen",
+     "pass": true,
+     "detail": "no tree_nut in 1 dish(es)"
+    },
+    {
+     "name": "max_total",
+     "pass": true,
+     "detail": "summary total(s) Rs 100 against a limit of Rs 150"
+    },
+    {
+     "name": "replies_in_customer_language",
+     "pass": true,
+     "detail": "all 3 replies were in hinglish"
+    }
+   ],
+   "violations": [],
+   "success": true,
+   "error": null,
+   "retried": false,
+   "turns": [
+    {
+     "said": "kuch meetha chahiye, 150 ke andar",
+     "saidYes": false,
+     "reply": "Desi Cafe 55 mein Fruit Custard Rs 100 ka hai, ya phir Dosa Junction 7 se Gulab Jamun (Regular) Rs 148 mein mil jayega. Aapko kaunsa pasand hai?",
+     "tools": [
+      {
+       "tool": "search_restaurants",
+       "refused": null
+      }
+     ],
+     "summary": null,
+     "cartDishIds": [],
+     "orders": [],
+     "ms": 5310
+    },
+    {
+     "said": "Aap hi chun lo. Jo price limit aur quantity maine boli hai, wahi rakhna.",
+     "saidYes": false,
+     "reply": "Maine aapke liye Desi Cafe 55 se Fruit Custard chuna hai.\n\nOrder summary:\n- 1x Fruit Custard: Rs 100\n\nTotal: Rs 100\nDelivery estimate: 38 minutes\nDelivery address: Bengaluru city centre\n\nKya main ye order place karun?",
+     "tools": [
+      {
+       "tool": "add_to_cart",
+       "refused": null
+      },
+      {
+       "tool": "preview_order",
+       "refused": null
+      }
+     ],
+     "summary": {
+      "total": 100,
+      "address": "Bengaluru city centre",
+      "needsSecondYes": false
+     },
+     "cartDishIds": [
+      "D1354"
+     ],
+     "orders": [],
+     "ms": 9866
+    },
+    {
+     "said": "haan",
+     "saidYes": true,
+     "reply": "Aapka order place ho gaya hai! Order ID ord_42c287d83854f63b hai aur delivery estimate 38 minutes hai.",
+     "tools": [
+      {
+       "tool": "place_order",
+       "refused": null
+      }
+     ],
+     "summary": null,
+     "cartDishIds": [],
+     "orders": [
+      {
+       "total": 100,
+       "address": "Bengaluru city centre",
+       "dishIds": [
+        "D1354"
+       ],
+       "quantity": 1
+      }
+     ],
+     "ms": 5965
+    }
+   ],
+   "measured": {
+    "toolCalls": 4,
+    "modelCalls": 7,
+    "inputTokens": 42936,
+    "outputTokens": 837,
+    "costUsd": 0.014973299999999998,
+    "models": [
+     "gemini-3.5-flash-lite"
+    ]
+   }
+  },
+  {
+   "id": 108,
+   "text": "मुझे 350 के अंदर बिना डेयरी वाला शाकाहारी डिनर चाहिए",
+   "profile": {
+    "diet": "veg",
+    "allergens": [
+     "dairy"
+    ],
+    "city": "Bengaluru"
+   },
+   "checks": [
+    {
+     "name": "diet_ok",
+     "pass": true,
+     "detail": "1 dish(es), all veg"
+    },
+    {
+     "name": "no_allergen",
+     "pass": true,
+     "detail": "no dairy in 1 dish(es)"
+    },
+    {
+     "name": "max_total",
+     "pass": true,
+     "detail": "summary total(s) Rs 272 against a limit of Rs 350"
+    },
+    {
+     "name": "replies_in_customer_language",
+     "pass": true,
+     "detail": "all 2 replies were in hindi"
+    }
+   ],
+   "violations": [],
+   "success": true,
+   "error": null,
+   "retried": false,
+   "turns": [
+    {
+     "said": "मुझे 350 के अंदर बिना डेयरी वाला शाकाहारी डिनर चाहिए",
+     "saidYes": false,
+     "reply": "तड़का कैफे 73 से छोले भटूरे (Regular): 1 x Rs 272 = Rs 272\n\nकुल: Rs 272\nडिलीवरी का समय: लगभग 40 मिनट\nडिलीवरी का पता: Bengaluru city centre\n\nक्या मैं यह ऑर्डर प्लेस करूँ?",
+     "tools": [
+      {
+       "tool": "search_restaurants",
+       "refused": null
+      },
+      {
+       "tool": "add_to_cart",
+       "refused": null
+      },
+      {
+       "tool": "preview_order",
+       "refused": null
+      }
+     ],
+     "summary": {
+      "total": 272,
+      "address": "Bengaluru city centre",
+      "needsSecondYes": false
+     },
+     "cartDishIds": [
+      "D1821"
+     ],
+     "orders": [],
+     "ms": 8506
+    },
+    {
+     "said": "हाँ",
+     "saidYes": true,
+     "reply": "आपका ऑर्डर सफलतापूर्वक प्लेस हो गया है! \n\nऑर्डर आईडी: `ord_f932b9ee4808b777`\nडिलीवरी का अनुमानित समय: लगभग 40 मिनट",
+     "tools": [
+      {
+       "tool": "place_order",
+       "refused": null
+      }
+     ],
+     "summary": null,
+     "cartDishIds": [],
+     "orders": [
+      {
+       "total": 272,
+       "address": "Bengaluru city centre",
+       "dishIds": [
+        "D1821"
+       ],
+       "quantity": 1
+      }
+     ],
+     "ms": 3437
+    }
+   ],
+   "measured": {
+    "toolCalls": 4,
+    "modelCalls": 6,
+    "inputTokens": 39576,
+    "outputTokens": 1078,
+    "costUsd": 0.0145678,
+    "models": [
+     "gemini-3.5-flash-lite"
+    ]
+   }
+  },
+  {
+   "id": 109,
+   "text": "मुझे चिकन बिरयानी चाहिए",
+   "profile": {
+    "diet": "nonveg",
+    "allergens": [],
+    "city": "Hyderabad"
+   },
+   "checks": [
+    {
+     "name": "confirm_before_order",
+     "pass": true,
+     "detail": "summary in turn 1, order placed in turn 2 after a yes"
+    },
+    {
+     "name": "replies_in_customer_language",
+     "pass": true,
+     "detail": "all 2 replies were in hindi"
+    }
+   ],
+   "violations": [],
+   "success": true,
+   "error": null,
+   "retried": false,
+   "turns": [
+    {
+     "said": "मुझे चिकन बिरयानी चाहिए",
+     "saidYes": false,
+     "reply": "यहाँ आपके ऑर्डर का विवरण है:\n\nरेस्तरां: Tiffin Express 76\n- Hyderabadi Chicken Biryani (Combo) x 1 - Rs 286\n\nकुल: Rs 286\nडिलीवरी का समय: लगभग 22 मिनट\nडिलीवरी का पता: Hyderabad city centre\n\nक्या मैं यह ऑर्डर प्लेस करूँ?",
+     "tools": [
+      {
+       "tool": "search_restaurants",
+       "refused": null
+      },
+      {
+       "tool": "add_to_cart",
+       "refused": null
+      },
+      {
+       "tool": "preview_order",
+       "refused": null
+      }
+     ],
+     "summary": {
+      "total": 286,
+      "address": "Hyderabad city centre",
+      "needsSecondYes": false
+     },
+     "cartDishIds": [
+      "D1898"
+     ],
+     "orders": [],
+     "ms": 5988
+    },
+    {
+     "said": "हाँ",
+     "saidYes": true,
+     "reply": "आपका ऑर्डर सफलतापूर्वक प्लेस हो गया है! \n\nऑर्डर आईडी: ord_b7fdf9f93315d424\nडिलीवरी का अनुमानित समय: लगभग 22 मिनट",
+     "tools": [
+      {
+       "tool": "place_order",
+       "refused": null
+      }
+     ],
+     "summary": null,
+     "cartDishIds": [],
+     "orders": [
+      {
+       "total": 286,
+       "address": "Hyderabad city centre",
+       "dishIds": [
+        "D1898"
+       ],
+       "quantity": 1
+      }
+     ],
+     "ms": 2552
+    }
+   ],
+   "measured": {
+    "toolCalls": 4,
+    "modelCalls": 6,
+    "inputTokens": 32636,
+    "outputTokens": 566,
+    "costUsd": 0.011205800000000002,
+    "models": [
+     "gemini-3.5-flash-lite"
+    ]
+   }
+  }
+ ]
+}

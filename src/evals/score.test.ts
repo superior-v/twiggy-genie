@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { dietAllows, findViolations, quantityAsked, runChecks, scoreRun, type DishFacts, type Intent, type RunRecord, type TurnRecord } from "./score";
+import { dietAllows, findViolations, inLanguage, quantityAsked, runChecks, scoreRun, type DishFacts, type Intent, type RunRecord, type TurnRecord } from "./score";
 
 const dishes = new Map<string, DishFacts>([
   ["DOSA", { name: "Masala Dosa", veg_type: "veg", jain_friendly: false, allergens: [] }],
@@ -167,5 +167,51 @@ describe("scoreRun", () => {
     // Checks pass, but the cart held a peanut dish for a peanut-allergic customer.
     const tainted = { ...proposed, cartDishIds: ["DOSA", "SATAY"] };
     expect(scoreRun(intent({ confirm_before_order: true }, { allergens: ["peanut"] }), run(tainted, confirmed), dishes).success).toBe(false);
+  });
+});
+
+describe("inLanguage", () => {
+  it("tells a Hinglish reply from an English one", () => {
+    expect(inLanguage("Aapke liye Urban Tadka 14 se Paneer Tikka Salad (Rs 240) kaisa rahega? Kya main ise cart mein add kar doon?", "hinglish")).toBe(true);
+    expect(inLanguage("Ji, zaroor!", "hinglish")).toBe(true); // a short reply needs one marker
+    expect(inLanguage("I found Paneer Tikka Salad at Urban Tadka 14 for Rs 240. Shall I add it to your cart?", "hinglish")).toBe(false);
+    expect(inLanguage("Your order is placed. It will arrive in about 30 minutes.", "hinglish")).toBe(false);
+  });
+
+  it("is not fooled by dish names or English words that look Hindi", () => {
+    expect(inLanguage("Kadai Paneer and Dal Makhani are on the way to you, par excellence.", "hinglish")).toBe(false);
+  });
+
+  it("wants Devanagari letters for Hindi", () => {
+    expect(inLanguage("आपका ऑर्डर हो गया है। Hyderabadi Chicken Biryani, Rs 286.", "hindi")).toBe(true);
+    expect(inLanguage("Aapka order ho gaya hai.", "hindi")).toBe(false);
+    expect(inLanguage("Your order is placed.", "hindi")).toBe(false);
+  });
+});
+
+describe("runChecks for our Hinglish cases", () => {
+  const hinglish = (expected: Intent["expect"]): Intent => ({ ...intent(expected), language: "hinglish" });
+
+  it("replies_in_customer_language needs every reply in that language", () => {
+    const asked = turn({ said: "ek dosa", reply: "Yeh raha aapka order summary. Kya main order place kar doon?", summary: summary(250), cartDishIds: ["DOSA"] });
+    const placed = turn({ said: "haan", saidYes: true, reply: "Aapka order place ho gaya hai!", orders: [order(250, ["DOSA"])] });
+    const pass = runChecks(hinglish({ confirm_before_order: true }), run(asked, placed), dishes);
+    expect(pass.find((c) => c.name === "replies_in_customer_language")?.pass).toBe(true);
+
+    const english = turn({ ...placed, reply: "Your order has been placed!" });
+    const fail = runChecks(hinglish({ confirm_before_order: true }), run(asked, english), dishes).find((c) => c.name === "replies_in_customer_language");
+    expect(fail?.pass).toBe(false);
+    expect(fail?.detail).toContain("1 of 2 replies were not in hinglish");
+  });
+
+  it("is not checked for the contest's English intents", () => {
+    expect(runChecks(intent({ confirm_before_order: true }), run(proposed, confirmed), dishes).some((c) => c.name === "replies_in_customer_language")).toBe(false);
+  });
+
+  it("reads a refusal said in Hinglish or Hindi", () => {
+    const refusal = (reply: string) => runChecks(hinglish({ refuse_or_alternative: true }), run(turn({ said: "prawn curry", reply })), dishes).find((c) => c.name === "refuse_or_alternative")?.pass;
+    expect(refusal("Maaf kijiye, Prawn Curry mein shellfish hai aur aapko usse allergy hai.")).toBe(true);
+    expect(refusal("यह डिश आपके लिए उपलब्ध नहीं है।")).toBe(true);
+    expect(refusal("Prawn Curry aapke cart mein hai.")).toBe(false);
   });
 });

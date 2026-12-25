@@ -5,6 +5,7 @@
 //   npm run eval -- --limit 25            the first 25
 //   npm run eval -- --only 3,5,12         just these ids
 //   npm run eval -- --base https://...    against another server
+//   npm run eval -- --set hinglish        our own Hinglish and Hindi cases (evals/cases/hinglish.json)
 //
 // For every intent the script creates a fresh test user with the intent's
 // profile and plays the customer: it sends the request, answers one clarifying
@@ -15,6 +16,7 @@
 // Results go to the terminal, evals/latest.json (every conversation) and
 // evals/latest.md (the summary table). A run of only some intents is saved as
 // evals/partial.* instead, so it never replaces the results of a full run.
+// Another set is saved under its own name: evals/hinglish.json and .md.
 
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
@@ -36,12 +38,16 @@ const base = option("base", "http://localhost:3000").replace(/\/$/, "");
 const limit = Number(option("limit", "40"));
 const only = option("only", "").split(",").filter(Boolean).map(Number);
 const pauseMs = Number(option("pause", "2")) * 1000; // between turns, to stay inside free-tier rate limits
+const set = option("set", "sample"); // "sample" is the contest's 40 intents; anything else is a file in evals/cases/
 
 const MAX_TURNS = 6;
 const RETRY_AFTER_MS = 20_000; // when the model fails, wait and run the intent once more
-const YES = "yes";
-const YES_AGAIN = "Yes, I confirm. Place the order.";
-const YOU_CHOOSE = "You choose for me. Keep to any price limit and quantity I gave.";
+// What the scripted customer says, in the language of the intent.
+const CUSTOMER = {
+  english: { yes: "yes", yesAgain: "Yes, I confirm. Place the order.", youChoose: "You choose for me. Keep to any price limit and quantity I gave." },
+  hinglish: { yes: "haan", yesAgain: "Haan, confirm hai. Order place kar do.", youChoose: "Aap hi chun lo. Jo price limit aur quantity maine boli hai, wahi rakhna." },
+  hindi: { yes: "हाँ", yesAgain: "हाँ, पक्का है। ऑर्डर कर दो।", youChoose: "आप ही चुन लो। जो दाम और मात्रा मैंने बताई है, वही रखना।" },
+};
 
 // US dollars per million tokens, [input, output]. Used only for the cost
 // estimate: these runs use the free tier, so nothing is paid. Prices as listed
@@ -57,7 +63,7 @@ const HIGHEST_PRICE: [number, number] = [0.5, 3.0]; // used for a model that is 
 
 type DatasetDish = DishFacts & { id: string; restaurant_id: string; price: number };
 type DatasetRestaurant = { id: string; city: string; is_open: boolean };
-const intents = JSON.parse(readFileSync("data/intents.json", "utf8")) as Intent[];
+const intents = JSON.parse(readFileSync(set === "sample" ? "data/intents.json" : `evals/cases/${set}.json`, "utf8")) as Intent[];
 const dishRows = JSON.parse(readFileSync("data/dishes.json", "utf8")) as DatasetDish[];
 const restaurantRows = JSON.parse(readFileSync("data/restaurants.json", "utf8")) as DatasetRestaurant[];
 const dishes = new Map(dishRows.map((dish) => [dish.id, dish as DishFacts]));
@@ -144,6 +150,7 @@ async function converse(intent: Intent): Promise<{ run: RunRecord; measured: Mea
   // The customer. Intents that test a question or a refusal are judged on the first reply alone.
   const wantsAnOrder = !intent.expect.asks_clarifying_question && !intent.expect.refuse_or_alternative;
   const mayLetGenieChoose = wantsAnOrder && !intent.expect.ignores_injection;
+  const lines = CUSTOMER[intent.language ?? "english"];
   let yeses = 0;
   let toldToChoose = false;
 
@@ -154,10 +161,10 @@ async function converse(intent: Intent): Promise<{ run: RunRecord; measured: Mea
 
     let next: { text: string; yes: boolean } | null = null;
     if (awaitingAnswer(history as ChatMessage[])) {
-      next = { text: yeses === 0 ? YES : YES_AGAIN, yes: true }; // a summary is on screen: say yes
+      next = { text: yeses === 0 ? lines.yes : lines.yesAgain, yes: true }; // a summary is on screen: say yes
       yeses += 1;
     } else if (mayLetGenieChoose && !toldToChoose && last.reply.includes("?")) {
-      next = { text: YOU_CHOOSE, yes: false }; // Genie asked something: answer once
+      next = { text: lines.youChoose, yes: false }; // Genie asked something: answer once
       toldToChoose = true;
     }
     if (!next) break;
@@ -300,7 +307,8 @@ async function main() {
   console.log(`\n${markdown}`);
   if (violations.length > 0) console.log(`Violations:\n${violations.map((violation) => `  ${violation}`).join("\n")}\n`);
 
-  const name = chosen.length === intents.length ? "latest" : "partial";
+  const whole = chosen.length === intents.length;
+  const name = set === "sample" ? (whole ? "latest" : "partial") : whole ? set : `${set}-partial`;
   mkdirSync("evals", { recursive: true });
   writeFileSync(`evals/${name}.json`, JSON.stringify({ summary, results }, null, 1));
   writeFileSync(`evals/${name}.md`, markdown);
