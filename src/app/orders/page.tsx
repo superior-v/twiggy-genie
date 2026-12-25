@@ -7,6 +7,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
+import { GenieCharacter } from "@/components/genie/character";
+import { LoadingGenie } from "@/components/genie/loading";
 import { OrderTracker } from "@/components/genie/order-cards";
 import { rupees, type Cart, type Order } from "@/components/genie/types";
 import { api } from "@/lib/api-client";
@@ -45,7 +47,7 @@ export default function OrdersPage() {
     window.scrollTo({ top: 0 });
   }
 
-  if (!orders && !problem) return <p className="text-stone-500">Loading your orders…</p>;
+  if (!orders && !problem) return <LoadingGenie what="Loading your orders…" />;
 
   const onTheWay = (orders ?? []).filter((order) => !DONE.includes(order.status));
   const past = (orders ?? []).filter((order) => DONE.includes(order.status));
@@ -86,14 +88,15 @@ export default function OrdersPage() {
       )}
 
       {orders && orders.length === 0 && (
-        <div className="card">
-          <p className="font-semibold">No orders yet.</p>
-          <p className="mt-1 text-sm text-stone-600">
-            <Link href="/genie" className="font-semibold text-stone-900 underline underline-offset-2">
-              Ask Genie
-            </Link>{" "}
-            for something to eat.
-          </p>
+        <div className="card flex flex-col items-center gap-3 py-10 text-center">
+          <GenieCharacter size={96} label="" />
+          <div>
+            <p className="font-semibold">No orders yet.</p>
+            <p className="mt-1 text-sm text-stone-600">Your orders show up here, with live status while they are on the way.</p>
+          </div>
+          <Link href="/genie" className="btn btn-primary">
+            Ask Genie for something to eat
+          </Link>
         </div>
       )}
 

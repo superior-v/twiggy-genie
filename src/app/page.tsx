@@ -3,6 +3,7 @@
 
 import Link from "next/link";
 
+import { GenieCharacter } from "@/components/genie/character";
 import { GuestButton } from "@/components/guest-button";
 import { REPO_URL, SITE_URL } from "@/lib/site";
 
@@ -144,7 +145,11 @@ export default function HomePage() {
             with past orders.
           </p>
         </div>
-        <ExampleOrder />
+        {/* Genie hovers over the top edge of the example; the space above the card is for it. */}
+        <div className="relative pt-20 lg:pt-16">
+          <GenieCharacter size={104} wave label="Genie. Press to say hello." className="absolute -top-5 right-6 lg:-top-9" />
+          <ExampleOrder />
+        </div>
       </section>
 
       <section>

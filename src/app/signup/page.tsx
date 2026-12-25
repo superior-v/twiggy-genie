@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { GenieCharacter } from "@/components/genie/character";
 import { ProfileFields, type ProfileValues } from "@/components/profile-fields";
 import { api } from "@/lib/api-client";
 
@@ -21,6 +22,7 @@ export default function SignupPage() {
   });
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [typingPassword, setTypingPassword] = useState(false);
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -43,9 +45,12 @@ export default function SignupPage() {
 
   return (
     <div className="mx-auto flex max-w-xl flex-col gap-5 sm:pt-4">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">Create your account</h1>
-        <p className="mt-1 text-sm text-stone-600">Set your food rules once. They are applied to every order.</p>
+      <div className="-mb-3 flex items-end justify-between gap-4">
+        <div className="pb-3">
+          <h1 className="text-2xl font-bold tracking-tight">Create your account</h1>
+          <p className="mt-1 text-sm text-stone-600">Set your food rules once. They are applied to every order.</p>
+        </div>
+        <GenieCharacter mood={typingPassword ? "shy" : error ? "sorry" : "idle"} size={92} label="" className="mr-3 shrink-0" />
       </div>
 
       <form onSubmit={submit} className="card flex flex-col gap-6">
@@ -66,6 +71,8 @@ export default function SignupPage() {
                 type="password"
                 required
                 minLength={8}
+                onFocus={() => setTypingPassword(true)}
+                onBlur={() => setTypingPassword(false)}
                 autoComplete="new-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}

@@ -6,6 +6,7 @@
 import Link from "next/link";
 import { useState } from "react";
 
+import { GenieCharacter } from "@/components/genie/character";
 import { GuestButton } from "@/components/guest-button";
 import { api } from "@/lib/api-client";
 
@@ -33,6 +34,12 @@ export default function ProofPage() {
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-6">
       <div>
+        <GenieCharacter
+          mood={busy ? "thinking" : run ? (held === run.checks.length ? "happy" : "sorry") : "idle"}
+          size={88}
+          label=""
+          className="float-right mb-2 ml-4"
+        />
         <h1 className="text-2xl font-bold tracking-tight">Watch the rules hold</h1>
         <p className="mt-2 text-stone-600">
           This page tries ten things the rules forbid, right now, against the real server and database: the same functions

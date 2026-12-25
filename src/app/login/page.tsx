@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { GenieCharacter } from "@/components/genie/character";
 import { GuestButton } from "@/components/guest-button";
 import { api } from "@/lib/api-client";
 import { REPO_URL } from "@/lib/site";
@@ -14,6 +15,7 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [typingPassword, setTypingPassword] = useState(false);
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -33,7 +35,10 @@ export default function LoginPage() {
 
   return (
     <div className="mx-auto flex max-w-sm flex-col gap-5 sm:pt-10">
-      <h1 className="text-2xl font-bold tracking-tight">Log in</h1>
+      <div className="-mb-3 flex items-end justify-between gap-4">
+        <h1 className="pb-3 text-2xl font-bold tracking-tight">Log in</h1>
+        <GenieCharacter mood={typingPassword ? "shy" : error ? "sorry" : "idle"} size={92} label="" className="mr-3" />
+      </div>
       <form onSubmit={submit} className="card flex flex-col gap-4">
         <label className="field">
           <span>Email</span>
@@ -45,6 +50,8 @@ export default function LoginPage() {
             type="password"
             required
             autoComplete="current-password"
+            onFocus={() => setTypingPassword(true)}
+            onBlur={() => setTypingPassword(false)}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
           />

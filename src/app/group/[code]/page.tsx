@@ -5,11 +5,12 @@
 
 import { Suspense } from "react";
 
+import { LoadingGenie } from "@/components/genie/loading";
 import { GroupOrderView } from "@/components/group-order-view";
 
 export default function GroupOrderPage() {
   return (
-    <Suspense fallback={<p className="py-10 text-sm text-stone-500">Loading…</p>}>
+    <Suspense fallback={<LoadingGenie what="Opening the group order…" />}>
       <GroupOrderView />
     </Suspense>
   );

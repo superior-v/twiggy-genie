@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
+import { LoadingGenie } from "@/components/genie/loading";
 import type { GroupOrder } from "@/components/group-types";
 import { api, type Profile } from "@/lib/api-client";
 
@@ -49,7 +50,7 @@ export default function StartGroupOrderPage() {
     else setProblem(result.message);
   }
 
-  if (!user) return <p className="py-10 text-sm text-stone-500">Loading…</p>;
+  if (!user) return <LoadingGenie />;
 
   return (
     <div className="mx-auto w-full max-w-2xl py-2">

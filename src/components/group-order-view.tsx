@@ -9,6 +9,7 @@ import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 
 import { DietMark } from "@/components/diet-mark";
+import { LoadingGenie } from "@/components/genie/loading";
 import { rupees, type GroupOrder } from "@/components/group-types";
 import { api } from "@/lib/api-client";
 
@@ -101,7 +102,7 @@ export function GroupOrderView() {
       </div>
     );
   }
-  if (!group) return <p className="py-10 text-sm text-stone-500">Loading…</p>;
+  if (!group) return <LoadingGenie what="Opening the group order…" />;
 
   if (moved) {
     return (
