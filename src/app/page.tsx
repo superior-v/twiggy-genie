@@ -3,6 +3,7 @@
 
 import Link from "next/link";
 
+import { GuestButton } from "@/components/guest-button";
 import { REPO_URL, SITE_URL } from "@/lib/site";
 
 const STEPS = [
@@ -128,12 +129,15 @@ export default function HomePage() {
             <Link href="/genie" className="btn btn-primary btn-lg">
               Order with Genie
             </Link>
-            <Link href="/signup" className="btn btn-quiet btn-lg">
-              Create an account
-            </Link>
+            <GuestButton className="btn btn-quiet btn-lg" />
           </div>
           <p className="mt-5 text-sm text-stone-500">
-            120 restaurants and 3,000 dishes in six cities. Just looking? The README has{" "}
+            120 restaurants and 3,000 dishes in six cities. A guest starts as a vegetarian with a peanut allergy, so you
+            can watch the rules work; or{" "}
+            <Link href="/signup" className={TEXT_LINK}>
+              create an account
+            </Link>{" "}
+            with your own. The README has{" "}
             <a href={`${REPO_URL}#test-logins`} className={TEXT_LINK}>
               test logins
             </a>{" "}

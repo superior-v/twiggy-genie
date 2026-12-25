@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { GuestButton } from "@/components/guest-button";
 import { api } from "@/lib/api-client";
 import { REPO_URL } from "@/lib/site";
 
@@ -57,6 +58,10 @@ export default function LoginPage() {
           {busy ? "Logging in…" : "Log in"}
         </button>
       </form>
+      <div className="flex flex-col gap-2">
+        <GuestButton className="btn btn-quiet btn-lg w-full" label="Continue as a guest" />
+        <p className="text-xs text-stone-500">No sign-up. A guest account ends when you log out.</p>
+      </div>
       <p className="text-sm text-stone-600">
         New here?{" "}
         <Link href="/signup" className="font-semibold text-stone-900 underline underline-offset-2">

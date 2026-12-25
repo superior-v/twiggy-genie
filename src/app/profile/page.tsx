@@ -86,7 +86,14 @@ export default function ProfilePage() {
     <div className="mx-auto flex max-w-2xl flex-col gap-5">
       <div>
         <h1 className="text-2xl font-bold tracking-tight">Your profile</h1>
-        <p className="mt-1 truncate text-sm text-stone-600">{user.email}</p>
+        {user.is_guest ? (
+          <p className="mt-1 text-sm text-stone-600">
+            Guest account, with no email or password. Logging out deletes it, with its cart and orders. Change the food
+            rules below and watch Genie follow them.
+          </p>
+        ) : (
+          <p className="mt-1 truncate text-sm text-stone-600">{user.email}</p>
+        )}
       </div>
 
       <form onSubmit={save} className="card flex flex-col gap-5">
