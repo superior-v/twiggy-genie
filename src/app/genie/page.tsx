@@ -16,7 +16,7 @@ import { RichText } from "@/components/genie/rich-text";
 import { SidePanel } from "@/components/genie/side-panel";
 import { StartScreen } from "@/components/genie/start-screen";
 import { ToolTrace } from "@/components/genie/tool-trace";
-import { useVoice } from "@/components/genie/voice";
+import { isStopPhrase, isVoiceLanguage, useVoice, VOICE_LANGUAGES, type VoiceLanguage } from "@/components/genie/voice";
 import { refusal, type Cart, type Order, type Preferences, type Preview, type Suggestions, type ToolCall } from "@/components/genie/types";
 import { awaitingAnswer, tidyForModel, type ChatMessage } from "@/genie/history";
 import type { TurnUsage } from "@/genie/usage";
@@ -26,6 +26,8 @@ const transport = new DefaultChatTransport({ api: "/api/genie" });
 
 const savedChatKey = (userId: string) => `twiggy-genie-chat:${userId}`;
 const READ_ALOUD_KEY = "twiggy-genie-read-aloud";
+const HANDS_FREE_KEY = "twiggy-genie-hands-free";
+const VOICE_LANGUAGE_KEY = "twiggy-genie-voice-language";
 
 /** Everything Genie said in one reply, as one piece of text for reading aloud. */
 function replyText(message: UIMessage | undefined): string {
@@ -57,7 +59,19 @@ export default function GeniePage() {
   const bottom = useRef<HTMLDivElement>(null);
   // Read Genie's replies out loud? The choice is remembered in this browser.
   const [readAloud, setReadAloud] = useState(() => typeof window !== "undefined" && localStorage.getItem(READ_ALOUD_KEY) === "on");
-  const speakReply = useRef<(text: string) => void>(() => {});
+  // Hands-free: after Genie has read its reply, the microphone opens again, so
+  // a whole order can be made by talking. Also remembered in this browser.
+  const [handsFree, setHandsFree] = useState(() => typeof window !== "undefined" && localStorage.getItem(HANDS_FREE_KEY) === "on");
+  const [voiceLanguage, setVoiceLanguage] = useState<VoiceLanguage>(() => {
+    const saved = typeof window !== "undefined" ? localStorage.getItem(VOICE_LANGUAGE_KEY) : null;
+    return isVoiceLanguage(saved) ? saved : "en-IN";
+  });
+  // Is a hands-free conversation going on right now? The ref is for callbacks
+  // that run later (after a reply, after a sentence is heard); the state is for the screen.
+  const [voiceChat, setVoiceChat] = useState(false);
+  const voiceChatOn = useRef(false);
+  const afterReply = useRef<(text: string) => void>(() => {});
+  const afterError = useRef<() => void>(() => {});
 
   // The cart and the memory both change when an order is placed, so they are read together.
   const refreshCart = useCallback(async () => {
@@ -72,8 +86,9 @@ export default function GeniePage() {
     onFinish: ({ messages: conversation }) => {
       if (chatKey.current) localStorage.setItem(chatKey.current, JSON.stringify(conversation));
       void refreshCart();
-      speakReply.current(replyText(conversation.at(-1)));
+      afterReply.current(replyText(conversation.at(-1)));
     },
+    onError: () => afterError.current(),
   });
   const busy = status === "submitted" || status === "streaming";
 
@@ -114,20 +129,85 @@ export default function GeniePage() {
   // Voice: what is heard appears in the message box as it is said, and the
   // finished sentence is sent like a typed one. A spoken "yes" is therefore
   // checked by the server exactly like a typed "yes".
-  const voice = useVoice({ whileListening: setInput, onHeard: send });
+  const voice = useVoice({
+    language: voiceLanguage,
+    whileListening: setInput,
+    onHeard: (text) => {
+      // "Stop" ends a hands-free conversation here, in the browser. It is not sent to Genie.
+      if (voiceChatOn.current && isStopPhrase(text)) {
+        setInput("");
+        endVoiceChat();
+      } else {
+        send(text);
+      }
+    },
+    // Nothing was said: do not keep the microphone opening again and again.
+    onSilence: () => setVoiceChatOn(false),
+  });
+  const { speak, startListening, cancelListening, stopSpeaking } = voice;
 
-  // The reply is read aloud only when the customer has switched that on.
+  function setVoiceChatOn(on: boolean) {
+    voiceChatOn.current = on;
+    setVoiceChat(on);
+  }
+
+  function endVoiceChat() {
+    setVoiceChatOn(false);
+    cancelListening();
+    stopSpeaking();
+  }
+
+  // What happens when Genie has finished a reply:
+  // - in a hands-free conversation it is read aloud, and then the microphone opens for the answer;
+  // - otherwise it is read aloud only if the customer has switched that on.
   useEffect(() => {
-    speakReply.current = readAloud ? voice.speak : () => {};
-  }, [readAloud, voice.speak]);
+    afterReply.current = (text) => {
+      if (voiceChatOn.current) {
+        speak(text, () => {
+          if (voiceChatOn.current) startListening();
+        });
+      } else if (readAloud) {
+        speak(text);
+      }
+    };
+    // A failed reply ends the hands-free conversation, so the page is not left listening.
+    afterError.current = () => {
+      voiceChatOn.current = false;
+      setVoiceChat(false);
+      cancelListening();
+      stopSpeaking();
+    };
+  }, [readAloud, speak, startListening, cancelListening, stopSpeaking]);
+
+  function pressSpeak() {
+    if (voice.listening) {
+      voice.stopListening();
+      return;
+    }
+    if (handsFree) setVoiceChatOn(true);
+    startListening(); // this also stops Genie's voice, so pressing Speak interrupts a reply
+  }
 
   function toggleReadAloud(on: boolean) {
     setReadAloud(on);
     localStorage.setItem(READ_ALOUD_KEY, on ? "on" : "off");
-    if (!on) voice.stopSpeaking();
+    if (!on && !voiceChatOn.current) stopSpeaking();
+  }
+
+  function toggleHandsFree(on: boolean) {
+    setHandsFree(on);
+    localStorage.setItem(HANDS_FREE_KEY, on ? "on" : "off");
+    if (!on) endVoiceChat();
+  }
+
+  function chooseVoiceLanguage(value: string) {
+    if (!isVoiceLanguage(value)) return;
+    setVoiceLanguage(value);
+    localStorage.setItem(VOICE_LANGUAGE_KEY, value);
   }
 
   function newChat() {
+    endVoiceChat();
     setMessages([]);
     clearError();
     if (chatKey.current) localStorage.removeItem(chatKey.current);
@@ -152,18 +232,44 @@ export default function GeniePage() {
             <h1 className="text-base leading-tight font-bold">Genie</h1>
             <p className="text-xs text-stone-500">Nothing is placed without your yes</p>
           </div>
-          <div className="flex items-center gap-3">
+          <button type="button" className="btn btn-quiet btn-sm" onClick={newChat} disabled={busy || messages.length === 0}>
+            New chat
+          </button>
+        </header>
+        {(voice.canListen || voice.canSpeak) && (
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-b border-stone-200 px-4 py-2 text-xs text-stone-600">
+            <span className="font-semibold text-stone-900">Voice</span>
             {voice.canSpeak && (
-              <label className="flex cursor-pointer items-center gap-1.5 text-xs text-stone-600 select-none">
+              <label className="flex cursor-pointer items-center gap-1.5 select-none">
                 <input type="checkbox" className="h-3.5 w-3.5 accent-stone-900" checked={readAloud} onChange={(event) => toggleReadAloud(event.target.checked)} />
                 Read replies aloud
               </label>
             )}
-            <button type="button" className="btn btn-quiet btn-sm" onClick={newChat} disabled={busy || messages.length === 0}>
-              New chat
-            </button>
+            {voice.canListen && (
+              <label className="flex cursor-pointer items-center gap-1.5 select-none" title="After each reply the microphone opens again. Say stop to end.">
+                <input type="checkbox" className="h-3.5 w-3.5 accent-stone-900" checked={handsFree} onChange={(event) => toggleHandsFree(event.target.checked)} />
+                Hands-free
+              </label>
+            )}
+            {voice.canListen && (
+              <label className="flex items-center gap-1.5">
+                I speak
+                <select
+                  className="rounded-md border border-stone-300 bg-white px-1.5 py-0.5 text-xs text-stone-900"
+                  value={voiceLanguage}
+                  onChange={(event) => chooseVoiceLanguage(event.target.value)}
+                  disabled={voice.listening}
+                >
+                  {VOICE_LANGUAGES.map((language) => (
+                    <option key={language.code} value={language.code}>
+                      {language.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
           </div>
-        </header>
+        )}
 
         <div className="flex-1 overflow-y-auto px-4 py-5" aria-live="polite">
           {messages.length === 0 ? (
@@ -243,6 +349,22 @@ export default function GeniePage() {
           <div ref={bottom} />
         </div>
 
+        {(voiceChat || voice.speaking) && (
+          <div className="flex items-center justify-between gap-3 border-t border-stone-200 px-4 py-2 text-xs text-stone-600">
+            <span role="status">
+              {voice.listening
+                ? "Listening. Say “stop” to end."
+                : busy
+                  ? "Working on it…"
+                  : voice.speaking
+                    ? "Genie is speaking. Press Speak to answer now."
+                    : "Voice conversation is on. Press Speak to go on."}
+            </span>
+            <button type="button" className="btn btn-quiet btn-sm" onClick={endVoiceChat}>
+              {voiceChat ? "End voice" : "Stop reading"}
+            </button>
+          </div>
+        )}
         {voice.problem && (
           <p role="alert" className="border-t border-stone-200 px-4 py-2 text-xs text-red-800">
             {voice.problem}
@@ -268,7 +390,7 @@ export default function GeniePage() {
             <button
               type="button"
               className={`btn h-11 ${voice.listening ? "bg-red-700 text-white hover:bg-red-800" : "btn-quiet"}`}
-              onClick={voice.listening ? voice.stopListening : voice.startListening}
+              onClick={pressSpeak}
               aria-pressed={voice.listening}
             >
               {voice.listening ? "Stop" : "Speak"}
