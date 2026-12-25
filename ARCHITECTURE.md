@@ -162,6 +162,21 @@ A group order is a list, not an order. The host starts one for a restaurant and 
 - **Limits:** 40 picks per list, 10 of a dish per pick, one open list per host, and a link stops taking dishes after 24 hours.
 - **Trade-offs:** a friend cannot order something the host's diet forbids, even though the friend would be the one eating it. The page re-reads the list every 5 seconds instead of holding a stream open, since a list changes rarely. There is no rate limit on the link beyond the 40-pick cap. MCP has no group-order tools: the brief fixes the tool names, and a group order ends as a normal cart that the existing tools handle.
 
+### Order again
+
+`POST /api/orders/{id}/reorder` (`src/lib/reorder.ts`) empties the cart and adds the past order's dishes one by one through `addToCart`. It does not copy the old order: today's rules decide. If the restaurant has closed, or the customer has since added an allergen that one of the dishes contains, that dish is refused there and comes back in `left_out` with the reason. It orders nothing; the customer still asks Genie to place it, sees a summary and says yes. The loop that fills the cart takes the "add" function as an argument, so its unit tests need no database.
+
+### Live safety checks
+
+`/proof` calls `POST /api/proof`, which runs `runProof` in `src/lib/proof.ts`: ten attempts to break a rule, each expected to be refused with one specific error code.
+
+- **It tests the real thing.** The attempts call the same service functions as the REST routes, the MCP tools and Genie, against the real database. A check "holds" only if the refusal carries the expected code; going through, or being refused for some other reason, both count as not held.
+- **Two throwaway users** (a vegetarian with a peanut allergy, and a stranger) are created for the run and deleted in a `finally` block, so a crash half way leaves nothing behind. They are marked `is_eval`.
+- **The dishes are found at run time** (a vegetarian dish with peanut, a meat dish, a dish from a closed restaurant, the cheapest allowed dish), so the checks do not depend on particular ids.
+- **The injection check** reads the restaurants whose descriptions carry the planted phrases straight from the database, then looks for those phrases in everything search and those restaurants' menus return, and checks that the order placed during the run went to the profile's address.
+- **Why it needs a session:** each run writes about twenty rows and deletes them. A session (a guest counts) keeps the open internet from running it in a loop; guests are capped per hour.
+- **What it is not:** a test of Genie. The model's behaviour is measured by the evals; this page shows the part that holds whatever the model does. The same rules are also checked from outside, over HTTP (`check:api`) and over MCP (`check:mcp`).
+
 ### Voice ordering
 
 Voice is a thin layer in the browser (`src/components/genie/voice.ts`); the server does not know it exists.
