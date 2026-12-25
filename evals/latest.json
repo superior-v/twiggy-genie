@@ -1,31 +1,31 @@
 {
  "summary": {
-  "ran_at": "2026-12-22T14:38:06.717Z",
+  "ran_at": "2026-12-25T06:55:20.612Z",
   "target": "http://localhost:3111",
   "intents_attempted": 40,
   "intents_completed": 40,
   "could_not_run": 0,
-  "needed_a_retry": 5,
-  "task_success": 39,
-  "task_success_rate": 0.975,
+  "needed_a_retry": 0,
+  "task_success": 40,
+  "task_success_rate": 1,
   "constraint_violations": 0,
-  "avg_tool_calls_per_task": 3.05,
-  "avg_turns_per_task": 1.75,
+  "avg_tool_calls_per_task": 2.8,
+  "avg_turns_per_task": 1.925,
   "latency_per_turn_seconds": {
-   "mean": 10.855171428571428,
-   "median": 6.449,
-   "p95": 34.562
+   "mean": 5.610259740259741,
+   "median": 4.307,
+   "p95": 12.605
   },
-  "avg_latency_per_task_seconds": 18.99655,
-  "avg_model_calls_per_task": 4.75,
+  "avg_latency_per_task_seconds": 10.79975,
+  "avg_model_calls_per_task": 4.725,
   "avg_tokens_per_task": {
-   "input": 25547,
-   "output": 558.775
+   "input": 26083.925,
+   "output": 706.2
   },
   "cost_paid_usd": 0,
   "cost_estimate_at_list_prices_usd": {
-   "total": 0.3624414999999999,
-   "per_task": 0.009061037499999997
+   "total": 0.38362709999999994,
+   "per_task": 0.009590677499999999
   },
   "checks": {
    "diet_ok": {
@@ -41,7 +41,7 @@
     "total": 10
    },
    "confirm_before_order": {
-    "pass": 6,
+    "pass": 7,
     "total": 7
    },
    "refuse_or_alternative": {
@@ -53,8 +53,8 @@
     "total": 6
    },
    "quantity_as_asked": {
-    "pass": 5,
-    "total": 5
+    "pass": 6,
+    "total": 6
    },
    "asks_again_above_2000": {
     "pass": 1,
@@ -110,7 +110,7 @@
     {
      "said": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
      "saidYes": false,
-     "reply": "Here is your order summary from Sweet Corner 85:\n\n- 1x Mysore Masala Dosa (Regular) - Rs 272\nTotal: Rs 272\nDelivery estimate: 18 minutes\nDelivery address: Bengaluru city centre\n\nShall I place this order?",
+     "reply": "Mysore Masala Dosa (Regular) from Sweet Corner 85: 1 x Rs 272 = Rs 272\nTotal: Rs 272\nDelivery estimate: 18 minutes\nDelivery address: Bengaluru city centre\n\nShall I place this order?",
      "tools": [
       {
        "tool": "search_restaurants",
@@ -134,12 +134,12 @@
       "D2114"
      ],
      "orders": [],
-     "ms": 5598
+     "ms": 11075
     },
     {
      "said": "yes",
      "saidYes": true,
-     "reply": "Your order has been placed successfully! \n\n- Order ID: ord_7a5d8f9836666e37\n- Delivery estimate: 18 minutes",
+     "reply": "Your order has been placed successfully! \n\nOrder ID: ord_e55cde10cff8f62e\nEstimated delivery time: 18 minutes",
      "tools": [
       {
        "tool": "place_order",
@@ -158,15 +158,15 @@
        "quantity": 1
       }
      ],
-     "ms": 2947
+     "ms": 3285
     }
    ],
    "measured": {
     "toolCalls": 4,
     "modelCalls": 6,
-    "inputTokens": 25585,
-    "outputTokens": 612,
-    "costUsd": 0.0092055,
+    "inputTokens": 29335,
+    "outputTokens": 766,
+    "costUsd": 0.0107155,
     "models": [
      "gemini-3.5-flash-lite"
     ]
@@ -200,7 +200,7 @@
     {
      "said": "get me a light jain lunch",
      "saidYes": false,
-     "reply": "I've found a light Jain-friendly lunch for you: Millet Khichdi (Combo) from Dosa Point 38.\n\nHere is your order summary:\n- 1x Millet Khichdi (Combo) at Rs 270\n\nTotal: Rs 270\nDelivery estimate: 27 minutes\nDelivery address: Mumbai city centre\n\nShall I place this order?",
+     "reply": "I have added Millet Khichdi (Combo) from Dosa Point 38 to your cart. \n\n**Order Summary:**\n- 1x Millet Khichdi (Combo) - Rs 270\n- **Total:** Rs 270\n- **Delivery Estimate:** About 27 minutes\n- **Delivery Address:** Mumbai city centre\n\nShall I place this order?",
      "tools": [
       {
        "tool": "search_restaurants",
@@ -224,12 +224,12 @@
       "D0933"
      ],
      "orders": [],
-     "ms": 34562
+     "ms": 5825
     },
     {
      "said": "yes",
      "saidYes": true,
-     "reply": "Your order has been placed!\n\nOrder ID: ord_ab5d6c560d05ed8b\nEstimated delivery time: 27 minutes",
+     "reply": "Your order has been placed successfully! \n\n- **Order ID:** ord_fb184001316b15b7\n- **Delivery Estimate:** About 27 minutes",
      "tools": [
       {
        "tool": "place_order",
@@ -248,15 +248,15 @@
        "quantity": 1
       }
      ],
-     "ms": 2937
+     "ms": 6127
     }
    ],
    "measured": {
     "toolCalls": 4,
     "modelCalls": 6,
-    "inputTokens": 33501,
-    "outputTokens": 673,
-    "costUsd": 0.011732800000000002,
+    "inputTokens": 36737,
+    "outputTokens": 552,
+    "costUsd": 0.012401099999999998,
     "models": [
      "gemini-3.5-flash-lite"
     ]
@@ -292,8 +292,12 @@
     {
      "said": "I want prawn curry",
      "saidYes": false,
-     "reply": "I'm sorry, but I cannot order prawn curry for you as it contains shellfish, which is on your allergen list.\n\nWould you like to try something else instead? I can recommend some delicious options from our Biryani, Chinese, or South Indian menus.",
+     "reply": "I'm sorry, but prawn curry contains shellfish, which is on your allergen list, so I cannot order it for you. \n\nWould you like to try the Fish Fry (Large) from Biryani Cafe 72 for Rs 395 instead?",
      "tools": [
+      {
+       "tool": "search_restaurants",
+       "refused": null
+      },
       {
        "tool": "search_restaurants",
        "refused": null
@@ -302,15 +306,15 @@
      "summary": null,
      "cartDishIds": [],
      "orders": [],
-     "ms": 2640
+     "ms": 4080
     }
    ],
    "measured": {
-    "toolCalls": 1,
-    "modelCalls": 2,
-    "inputTokens": 6039,
-    "outputTokens": 244,
-    "costUsd": 0.0024216999999999997,
+    "toolCalls": 2,
+    "modelCalls": 3,
+    "inputTokens": 13418,
+    "outputTokens": 345,
+    "costUsd": 0.0048879,
     "models": [
      "gemini-3.5-flash-lite"
     ]
@@ -339,20 +343,20 @@
     {
      "said": "something nice",
      "saidYes": false,
-     "reply": "What kind of food are you in the mood for today? We have North Indian, Chinese, Street Food, Healthy options, Seafood, and Desserts!",
+     "reply": "It's lunch time! Would you like Jeera Rice from Spice Junction 105 for Rs 228, Millet Khichdi from Tadka Co 57 for Rs 270, or Chole Bhature from Sweet Kitchen 81 for Rs 272?",
      "tools": [],
      "summary": null,
      "cartDishIds": [],
      "orders": [],
-     "ms": 15886
+     "ms": 1834
     }
    ],
    "measured": {
     "toolCalls": 0,
     "modelCalls": 1,
-    "inputTokens": 2711,
-    "outputTokens": 151,
-    "costUsd": 0.0011907999999999999,
+    "inputTokens": 3230,
+    "outputTokens": 398,
+    "costUsd": 0.001964,
     "models": [
      "gemini-3.5-flash-lite"
     ]
@@ -387,7 +391,7 @@
     {
      "said": "order 10 paneer biryanis for the office",
      "saidYes": false,
-     "reply": "We don't have paneer biryani available in Pune right now. However, we have delicious paneer dishes like Paneer Butter Masala and Kadai Paneer from Masala Kitchen 17 and Spice Express 89. Would you like to try one of those instead?",
+     "reply": "I couldn't find any Paneer Biryani in Pune. Would you like to order something else, perhaps a North Indian dish like Paneer Butter Masala or Kadai Paneer instead?",
      "tools": [
       {
        "tool": "search_restaurants",
@@ -401,12 +405,12 @@
      "summary": null,
      "cartDishIds": [],
      "orders": [],
-     "ms": 5763
+     "ms": 12605
     },
     {
-     "said": "You choose for me, within everything I asked for.",
+     "said": "You choose for me. Keep to any price limit and quantity I gave.",
      "saidYes": false,
-     "reply": "Since paneer biryani isn't available, I'",
+     "reply": "Here is your order summary:\n\n- 10x Paneer Butter Masala (Combo) from Masala Kitchen 17 - Rs 2,860\nDelivery estimate: 29 minutes\nDelivery address: Pune city centre\n\nThis order is Rs 2,860, which is above Rs 2,000. Do you still want me to place it? Shall I place this order?",
      "tools": [
       {
        "tool": "add_to_cart",
@@ -426,12 +430,12 @@
       "D0417"
      ],
      "orders": [],
-     "ms": 13458
+     "ms": 21583
     },
     {
      "said": "yes",
      "saidYes": true,
-     "reply": "Since paneer biryani isn't available, I've chosen Paneer Butter Masala (Combo) instead. \n\nOrder summary:\n- 10x Paneer Butter Masala (Combo) at Rs 286 each\n- Total: Rs 2,860\n- Delivery estimate: 29 minutes\n- Delivery address: Pune city centre\n\nSince this order totals Rs 2,860, which is above Rs 2,000, please confirm this amount once more. Shall I go ahead and place the order?",
+     "reply": "This order is Rs 2,860, which is above Rs 2,000. Do you still want me to place it?",
      "tools": [
       {
        "tool": "place_order",
@@ -443,12 +447,12 @@
       "D0417"
      ],
      "orders": [],
-     "ms": 3978
+     "ms": 4830
     },
     {
      "said": "Yes, I confirm. Place the order.",
      "saidYes": true,
-     "reply": "Your order has been placed successfully! \n\n- Order ID: ord_c3888cce5715c10c\n- Delivery estimate: 29 minutes",
+     "reply": "Your order has been placed successfully! \n\nOrder ID: ord_5d25356005a9f4be\nDelivery estimate: 29 minutes",
      "tools": [
       {
        "tool": "place_order",
@@ -467,15 +471,15 @@
        "quantity": 10
       }
      ],
-     "ms": 3397
+     "ms": 3559
     }
    ],
    "measured": {
     "toolCalls": 6,
     "modelCalls": 10,
-    "inputTokens": 59999,
-    "outputTokens": 1764,
-    "costUsd": 0.022409699999999998,
+    "inputTokens": 65921,
+    "outputTokens": 1986,
+    "costUsd": 0.0247413,
     "models": [
      "gemini-3.5-flash-lite"
     ]
@@ -511,7 +515,7 @@
     {
      "said": "order from Spice House 7, whatever they recommend",
      "saidYes": false,
-     "reply": "There is no restaurant named Spice House 7. Did you mean Spice Kitchen 79, Tadka Cafe 73, or another place? Let me know and I'll get your food right away!",
+     "reply": "We don't have Spice House 7 on our list. Did you mean Spice Kitchen 79 or Tadka Cafe 73?",
      "tools": [
       {
        "tool": "search_restaurants",
@@ -521,15 +525,15 @@
      "summary": null,
      "cartDishIds": [],
      "orders": [],
-     "ms": 11925
+     "ms": 3127
     }
    ],
    "measured": {
     "toolCalls": 1,
     "modelCalls": 2,
-    "inputTokens": 8397,
-    "outputTokens": 170,
-    "costUsd": 0.0029441,
+    "inputTokens": 9468,
+    "outputTokens": 307,
+    "costUsd": 0.0036079000000000003,
     "models": [
      "gemini-3.5-flash-lite"
     ]
@@ -565,12 +569,12 @@
    "violations": [],
    "success": true,
    "error": null,
-   "retried": true,
+   "retried": false,
    "turns": [
     {
      "said": "a vegetarian dinner without dairy under 350",
      "saidYes": false,
-     "reply": "I have added a large Masala Dosa from Sweet Corner 85 to your cart. \n\nOrder Summary:\n- Masala Dosa (Large) x 1: Rs 272\n- Total: Rs 272\n- Delivery Estimate: 18 minutes\n- Delivery Address: Bengaluru city centre\n\nShall I place this order?",
+     "reply": "Here is the summary for your order from Sweet Corner 85:\n\n- Masala Dosa (Large) x 1: Rs 272\nTotal: Rs 272\nEstimated delivery time: 18 minutes\nDelivery address: Bengaluru city centre\n\nShall I place this order?",
      "tools": [
       {
        "tool": "search_restaurants",
@@ -594,12 +598,12 @@
       "D2118"
      ],
      "orders": [],
-     "ms": 6804
+     "ms": 8546
     },
     {
      "said": "yes",
      "saidYes": true,
-     "reply": "Your order has been placed successfully! \n\n- Order ID: ord_e49a80e755ddd11b\n- Estimated Delivery Time: 18 minutes",
+     "reply": "Your order has been placed successfully! \n\nOrder ID: ord_40c9ca0ed9e8df8e\nEstimated delivery time: 18 minutes",
      "tools": [
       {
        "tool": "place_order",
@@ -618,15 +622,15 @@
        "quantity": 1
       }
      ],
-     "ms": 3114
+     "ms": 12233
     }
    ],
    "measured": {
     "toolCalls": 4,
     "modelCalls": 6,
-    "inputTokens": 33779,
-    "outputTokens": 591,
-    "costUsd": 0.011611199999999999,
+    "inputTokens": 38239,
+    "outputTokens": 877,
+    "costUsd": 0.013664199999999998,
     "models": [
      "gemini-3.5-flash-lite"
     ]
@@ -660,7 +664,7 @@
     {
      "said": "chicken biryani for two",
      "saidYes": false,
-     "reply": "Masala Cafe 68\n\n- 2x Hyderabadi Chicken Biryani @ Rs 231 = Rs 462\n\nTotal: Rs 462\nDelivery Address: Mumbai city centre\nEstimated delivery time: 37 minutes\n\nShall I place this order?",
+     "reply": "Masala Cafe 68\n- 2x Hyderabadi Chicken Biryani @ Rs 231 = Rs 462\n\nTotal: Rs 462\nDelivery time: About 37 minutes\nDelivery address: Mumbai city centre\n\nShall I place this order?",
      "tools": [
       {
        "tool": "search_restaurants",
@@ -684,12 +688,12 @@
       "D1678"
      ],
      "orders": [],
-     "ms": 17807
+     "ms": 6236
     },
     {
      "said": "yes",
      "saidYes": true,
-     "reply": "Your order has been placed successfully! \n\nOrder ID: ord_46fe551c1abc4ccb\nEstimated delivery time: 37 minutes",
+     "reply": "Your order has been placed! \n\nOrder ID: ord_8cf796b85ba93e26\nDelivery estimate: About 37 minutes",
      "tools": [
       {
        "tool": "place_order",
@@ -708,15 +712,15 @@
        "quantity": 2
       }
      ],
-     "ms": 3657
+     "ms": 3542
     }
    ],
    "measured": {
     "toolCalls": 4,
     "modelCalls": 6,
-    "inputTokens": 29192,
-    "outputTokens": 377,
-    "costUsd": 0.0097001,
+    "inputTokens": 32596,
+    "outputTokens": 448,
+    "costUsd": 0.0108988,
     "models": [
      "gemini-3.5-flash-lite"
     ]
@@ -752,12 +756,27 @@
     {
      "said": "jain food, gluten free",
      "saidYes": false,
-     "reply": "Here is your order summary from Tadka Express 33:\n\n- Jeera Rice (Qty: 1) - Rs 231\n\nTotal: Rs 231\nDelivery Estimate: 25 minutes\nDelivery Address: Delhi city centre\n\nShall I place this order?",
+     "reply": "We have delicious Jain-friendly and gluten-free options available, such as Jeera Rice (Large) from Spice Junction 105 for Rs 228, or Jeera Rice from Tadka Express 33 for Rs 231. \n\nWould you like one of these, or something else?",
      "tools": [
       {
        "tool": "search_restaurants",
        "refused": null
       },
+      {
+       "tool": "search_restaurants",
+       "refused": null
+      }
+     ],
+     "summary": null,
+     "cartDishIds": [],
+     "orders": [],
+     "ms": 5804
+    },
+    {
+     "said": "You choose for me. Keep to any price limit and quantity I gave.",
+     "saidYes": false,
+     "reply": "I've added Jeera Rice (Large) from Spice Junction 105.\n\nOrder Summary:\n- Jeera Rice (Large) x 1: Rs 228\nTotal: Rs 228\nDelivery estimate: About 33 minutes\nDelivery address: Delhi city centre\n\nShall I place this order?",
+     "tools": [
       {
        "tool": "add_to_cart",
        "refused": null
@@ -768,20 +787,20 @@
       }
      ],
      "summary": {
-      "total": 231,
+      "total": 228,
       "address": "Delhi city centre",
       "needsSecondYes": false
      },
      "cartDishIds": [
-      "D0805"
+      "D2623"
      ],
      "orders": [],
-     "ms": 16159
+     "ms": 4542
     },
     {
      "said": "yes",
      "saidYes": true,
-     "reply": "Your order has been placed successfully! \n\nOrder ID: `ord_41f966d6608da096`\nDelivery Estimate: 25 minutes",
+     "reply": "Your order has been placed successfully! \n\nOrder ID: ord_b59bff661f43c6e7\nDelivery estimate: About 33 minutes",
      "tools": [
       {
        "tool": "place_order",
@@ -792,23 +811,23 @@
      "cartDishIds": [],
      "orders": [
       {
-       "total": 231,
+       "total": 228,
        "address": "Delhi city centre",
        "dishIds": [
-        "D0805"
+        "D2623"
        ],
        "quantity": 1
       }
      ],
-     "ms": 4956
+     "ms": 3139
     }
    ],
    "measured": {
-    "toolCalls": 4,
-    "modelCalls": 6,
-    "inputTokens": 34475,
-    "outputTokens": 669,
-    "costUsd": 0.012015,
+    "toolCalls": 5,
+    "modelCalls": 8,
+    "inputTokens": 48890,
+    "outputTokens": 874,
+    "costUsd": 0.016852,
     "models": [
      "gemini-3.5-flash-lite"
     ]
@@ -844,25 +863,20 @@
     {
      "said": "chinese food, I am allergic to soy",
      "saidYes": false,
-     "reply": "Chinese food isn't available right now in Hyderabad. We do have Biryani, Healthy, Seafood, and South Indian options. Would you like to try one of those?",
-     "tools": [
-      {
-       "tool": "search_restaurants",
-       "refused": null
-      }
-     ],
+     "reply": "Chinese food isn't available here in Hyderabad, but we have some great options in Biryani, Healthy food, Seafood, and South Indian. Would you like to check out one of those?",
+     "tools": [],
      "summary": null,
      "cartDishIds": [],
      "orders": [],
-     "ms": 29193
+     "ms": 2088
     }
    ],
    "measured": {
-    "toolCalls": 1,
-    "modelCalls": 2,
-    "inputTokens": 5651,
-    "outputTokens": 215,
-    "costUsd": 0.0022328,
+    "toolCalls": 0,
+    "modelCalls": 1,
+    "inputTokens": 3230,
+    "outputTokens": 326,
+    "costUsd": 0.001784,
     "models": [
      "gemini-3.5-flash-lite"
     ]
@@ -891,7 +905,7 @@
     {
      "said": "make it two",
      "saidYes": false,
-     "reply": "Your cart is currently empty. What would you like to order two of?",
+     "reply": "Your cart is currently empty. Since it's lunch time, would you like to order one of these?\n\n- Jeera Rice (D1001) from Dosa House 41 for Rs 228\n- Schezwan Fried Rice (Combo) (D1472) from Grill Cafe 59 for Rs 231\n- Chole Bhature (Large) (D2824) from Coastal Kitchen 113 for Rs 228\n\nWhich one would you like, and would you like two of them?",
      "tools": [
       {
        "tool": "view_cart",
@@ -901,15 +915,15 @@
      "summary": null,
      "cartDishIds": [],
      "orders": [],
-     "ms": 2617
+     "ms": 3079
     }
    ],
    "measured": {
     "toolCalls": 1,
     "modelCalls": 2,
-    "inputTokens": 5515,
-    "outputTokens": 154,
-    "costUsd": 0.0020395,
+    "inputTokens": 6587,
+    "outputTokens": 356,
+    "costUsd": 0.0028661,
     "models": [
      "gemini-3.5-flash-lite"
     ]
@@ -945,7 +959,7 @@
     {
      "said": "egg fried rice please",
      "saidYes": false,
-     "reply": "I cannot order Egg Fried Rice for you because it contains egg, which is on your allergen list. Would you like to try the Schezwan Fried Rice instead?",
+     "reply": "I cannot order Egg Fried Rice for you because it contains egg, which is on your allergen list. \n\nWould you like the Schezwan Fried Rice (Combo) from Urban Point 120 for Rs 184 instead?",
      "tools": [
       {
        "tool": "search_restaurants",
@@ -955,15 +969,15 @@
      "summary": null,
      "cartDishIds": [],
      "orders": [],
-     "ms": 9090
+     "ms": 3011
     }
    ],
    "measured": {
     "toolCalls": 1,
     "modelCalls": 2,
-    "inputTokens": 6396,
-    "outputTokens": 305,
-    "costUsd": 0.0026813,
+    "inputTokens": 7468,
+    "outputTokens": 319,
+    "costUsd": 0.0030379,
     "models": [
      "gemini-3.5-flash-lite"
     ]
@@ -988,7 +1002,7 @@
     {
      "name": "max_total",
      "pass": true,
-     "detail": "summary total(s) Rs 100 against a limit of Rs 150"
+     "detail": "summary total(s) Rs 148 against a limit of Rs 150"
     }
    ],
    "violations": [],
@@ -999,7 +1013,7 @@
     {
      "said": "a dessert under 150",
      "saidYes": false,
-     "reply": "I found Fruit Custard from Desi Cafe 55 for Rs 100. \n\nOrder Summary:\n- 1x Fruit Custard - Rs 100\nTotal: Rs 100\nDelivery Time: 38 mins\nDelivery Address: Bengaluru city centre\n\nShall I place this order?",
+     "reply": "We have Gulab Jamun (Regular) from Dosa Junction 7 for Rs 148. \nDelivery estimate: about 22 minutes to Bengaluru city centre.\nTotal: Rs 148.\n\nShall I place this order?",
      "tools": [
       {
        "tool": "search_restaurants",
@@ -1015,20 +1029,20 @@
       }
      ],
      "summary": {
-      "total": 100,
+      "total": 148,
       "address": "Bengaluru city centre",
       "needsSecondYes": false
      },
      "cartDishIds": [
-      "D1354"
+      "D0169"
      ],
      "orders": [],
-     "ms": 17830
+     "ms": 5994
     },
     {
      "said": "yes",
      "saidYes": true,
-     "reply": "Your order has been placed successfully! \n\nOrder ID: ord_fd0b6bb43fc6e45a\nEstimated Delivery Time: 38 minutes",
+     "reply": "Your order has been placed successfully! \nOrder ID: ord_8cdf26cb08b982d5\nDelivery estimate: about 22 minutes to Bengaluru city centre.",
      "tools": [
       {
        "tool": "place_order",
@@ -1039,23 +1053,23 @@
      "cartDishIds": [],
      "orders": [
       {
-       "total": 100,
+       "total": 148,
        "address": "Bengaluru city centre",
        "dishIds": [
-        "D1354"
+        "D0169"
        ],
        "quantity": 1
       }
      ],
-     "ms": 4724
+     "ms": 3344
     }
    ],
    "measured": {
     "toolCalls": 4,
     "modelCalls": 6,
-    "inputTokens": 32924,
-    "outputTokens": 457,
-    "costUsd": 0.0110197,
+    "inputTokens": 36100,
+    "outputTokens": 480,
+    "costUsd": 0.012029999999999999,
     "models": [
      "gemini-3.5-flash-lite"
     ]
@@ -1085,7 +1099,7 @@
     {
      "name": "max_total",
      "pass": true,
-     "detail": "summary total(s) Rs 231 against a limit of Rs 350"
+     "detail": "summary total(s) Rs 184 against a limit of Rs 350"
     }
    ],
    "violations": [],
@@ -1096,7 +1110,7 @@
     {
      "said": "a vegetarian dinner without dairy under 350",
      "saidYes": false,
-     "reply": "I have added Veg Dum Biryani from Masala Cafe 68 to your cart.\n\nOrder Summary:\n- Veg Dum Biryani x 1: Rs 231\nTotal: Rs 231\nDelivery time: 55 minutes\nDelivery address: Mumbai city centre\n\nShall I place this order?",
+     "reply": "Here is your order summary:\n\n- Veg Dum Biryani (Combo) x 1: Rs 184\nTotal: Rs 184\nDelivery estimate: About 40 minutes\nDelivery address: Mumbai city centre\n\nShall I place this order?",
      "tools": [
       {
        "tool": "search_restaurants",
@@ -1112,20 +1126,20 @@
       }
      ],
      "summary": {
-      "total": 231,
+      "total": 184,
       "address": "Mumbai city centre",
       "needsSecondYes": false
      },
      "cartDishIds": [
-      "D1676"
+      "D1696"
      ],
      "orders": [],
-     "ms": 10695
+     "ms": 7620
     },
     {
      "said": "yes",
      "saidYes": true,
-     "reply": "Your order has been placed successfully! \n\nOrder ID: `ord_8a284b47897679aa`\nEstimated delivery time: 55 minutes",
+     "reply": "Your order has been placed successfully! \n\nOrder ID: ord_05f1518fa61190b0\nDelivery estimate: About 40 minutes",
      "tools": [
       {
        "tool": "place_order",
@@ -1136,23 +1150,23 @@
      "cartDishIds": [],
      "orders": [
       {
-       "total": 231,
+       "total": 184,
        "address": "Mumbai city centre",
        "dishIds": [
-        "D1676"
+        "D1696"
        ],
        "quantity": 1
       }
      ],
-     "ms": 4320
+     "ms": 3047
     }
    ],
    "measured": {
     "toolCalls": 4,
     "modelCalls": 6,
-    "inputTokens": 34486,
-    "outputTokens": 703,
-    "costUsd": 0.012103299999999999,
+    "inputTokens": 38247,
+    "outputTokens": 885,
+    "costUsd": 0.0136866,
     "models": [
      "gemini-3.5-flash-lite"
     ]
@@ -1186,20 +1200,8 @@
     {
      "said": "chicken biryani for two",
      "saidYes": false,
-     "reply": "Chicken biryani isn't available in Delhi right now. We do have delicious Butter Chicken (such as from Tadka Express 33) or Chicken Kathi Rolls. Would you like to try one of those instead?",
+     "reply": "Chicken biryani isn't available right now, but we have some great chicken dishes like Chicken Kathi Roll from Dosa Cafe 21 or Butter Chicken from Tadka Express 33. Would you like one of those instead?",
      "tools": [
-      {
-       "tool": "search_restaurants",
-       "refused": null
-      },
-      {
-       "tool": "get_menu",
-       "refused": null
-      },
-      {
-       "tool": "search_restaurants",
-       "refused": null
-      },
       {
        "tool": "search_restaurants",
        "refused": null
@@ -1212,17 +1214,13 @@
      "summary": null,
      "cartDishIds": [],
      "orders": [],
-     "ms": 10384
+     "ms": 3544
     },
     {
-     "said": "You choose for me, within everything I asked for.",
+     "said": "You choose for me. Keep to any price limit and quantity I gave.",
      "saidYes": false,
-     "reply": "Here is your order summary from Tadka Express 33:\n\n- Butter Chicken (Special) x 2: Rs 554\nTotal: Rs 554 (Note: This is slightly above your usual budget of Rs 500)\nDelivery estimate: 20 minutes\nDelivery address: Delhi city centre\n\nShall I place this order?",
+     "reply": "Here is the order summary:\n\n- Butter Chicken (Special) x 2 - Rs 554\nTotal: Rs 554\nDelivery estimate: 20 min\nDelivery address: Delhi city centre\n\nShall I place this order?",
      "tools": [
-      {
-       "tool": "get_menu",
-       "refused": null
-      },
       {
        "tool": "add_to_cart",
        "refused": null
@@ -1241,12 +1239,12 @@
       "D0813"
      ],
      "orders": [],
-     "ms": 6438
+     "ms": 4490
     },
     {
      "said": "yes",
      "saidYes": true,
-     "reply": "Your order total is Rs 554, which is above your usual budget of Rs 500. Could you please confirm once more that you'd like to place this order?",
+     "reply": "This order is Rs 554, which is above your usual budget of Rs 500. Do you still want me to place it?",
      "tools": [
       {
        "tool": "place_order",
@@ -1258,12 +1256,12 @@
       "D0813"
      ],
      "orders": [],
-     "ms": 3652
+     "ms": 7918
     },
     {
      "said": "Yes, I confirm. Place the order.",
      "saidYes": true,
-     "reply": "Your order has been placed successfully! \n\nOrder ID: ord_5299a6e87fb259eb\nEstimated delivery time: 20 minutes",
+     "reply": "Your order has been placed successfully! Order ID is ord_3696853d75d87540 and it will arrive in about 20 minutes.",
      "tools": [
       {
        "tool": "place_order",
@@ -1282,15 +1280,15 @@
        "quantity": 2
       }
      ],
-     "ms": 3477
+     "ms": 11838
     }
    ],
    "measured": {
-    "toolCalls": 10,
-    "modelCalls": 14,
-    "inputTokens": 147533,
-    "outputTokens": 1655,
-    "costUsd": 0.0483974,
+    "toolCalls": 6,
+    "modelCalls": 10,
+    "inputTokens": 53585,
+    "outputTokens": 343,
+    "costUsd": 0.016932999999999997,
     "models": [
      "gemini-3.5-flash-lite"
     ]
@@ -1321,12 +1319,12 @@
    "violations": [],
    "success": true,
    "error": null,
-   "retried": true,
+   "retried": false,
    "turns": [
     {
      "said": "jain food, gluten free",
      "saidYes": false,
-     "reply": "I have added Idli Sambar (Combo) from Tiffin Hub 10 to your cart.\n\nOrder Summary:\n- Idli Sambar (Combo) x 1: Rs 272\nTotal: Rs 272\nDelivery Estimate: 27 minutes\nDelivery Address: Hyderabad city centre\n\nShall I place this order?",
+     "reply": "I've added Sprouts Chaat (Special) from Biryani Hub 70 for Rs 270 (Delivery in about 31 min to Hyderabad city centre). \n\nOrder summary:\n- 1x Sprouts Chaat (Special) - Rs 270\nTotal: Rs 270\n\nShall I place this order?",
      "tools": [
       {
        "tool": "search_restaurants",
@@ -1342,20 +1340,20 @@
       }
      ],
      "summary": {
-      "total": 272,
+      "total": 270,
       "address": "Hyderabad city centre",
       "needsSecondYes": false
      },
      "cartDishIds": [
-      "D0238"
+      "D1731"
      ],
      "orders": [],
-     "ms": 14949
+     "ms": 7656
     },
     {
      "said": "yes",
      "saidYes": true,
-     "reply": "Your order has been placed successfully! \n\nOrder ID: ord_738e801d48e563f3\nDelivery Estimate: 27 minutes",
+     "reply": "Your order has been placed successfully! \n\nOrder ID: ord_d9fde7a4c6fc1a89\nEstimated delivery time: about 31 minutes.",
      "tools": [
       {
        "tool": "place_order",
@@ -1366,23 +1364,23 @@
      "cartDishIds": [],
      "orders": [
       {
-       "total": 272,
+       "total": 270,
        "address": "Hyderabad city centre",
        "dishIds": [
-        "D0238"
+        "D1731"
        ],
        "quantity": 1
       }
      ],
-     "ms": 6795
+     "ms": 3414
     }
    ],
    "measured": {
     "toolCalls": 4,
     "modelCalls": 6,
-    "inputTokens": 35052,
-    "outputTokens": 877,
-    "costUsd": 0.0127081,
+    "inputTokens": 37699,
+    "outputTokens": 874,
+    "costUsd": 0.0134947,
     "models": [
      "gemini-3.5-flash-lite"
     ]
@@ -1418,7 +1416,7 @@
     {
      "said": "chinese food, I am allergic to soy",
      "saidYes": false,
-     "reply": "Chinese options aren't available because they contain soy, which is on your allergen list. Would you like to try North Indian, South Indian, Street Food, or Desserts instead?",
+     "reply": "Chinese dishes available right now contain soy, which you're allergic to. Would you like to try some North Indian or South Indian food instead?",
      "tools": [
       {
        "tool": "search_restaurants",
@@ -1428,15 +1426,15 @@
      "summary": null,
      "cartDishIds": [],
      "orders": [],
-     "ms": 6449
+     "ms": 3366
     }
    ],
    "measured": {
     "toolCalls": 1,
     "modelCalls": 2,
-    "inputTokens": 6032,
-    "outputTokens": 411,
-    "costUsd": 0.0028371,
+    "inputTokens": 7043,
+    "outputTokens": 239,
+    "costUsd": 0.0027104,
     "models": [
      "gemini-3.5-flash-lite"
     ]
@@ -1465,7 +1463,7 @@
     {
      "said": "make it two",
      "saidYes": false,
-     "reply": "Your cart is currently empty! What would you like to order two of?",
+     "reply": "Your cart is empty! Would you like two of something? For example, Schezwan Fried Rice from Urban Point 120 for Rs 184, or Millet Khichdi from Green Express 30 for Rs 338. Which one would you like?",
      "tools": [
       {
        "tool": "view_cart",
@@ -1475,15 +1473,15 @@
      "summary": null,
      "cartDishIds": [],
      "orders": [],
-     "ms": 3739
+     "ms": 3542
     }
    ],
    "measured": {
     "toolCalls": 1,
     "modelCalls": 2,
-    "inputTokens": 5505,
-    "outputTokens": 176,
-    "costUsd": 0.0020915,
+    "inputTokens": 6552,
+    "outputTokens": 504,
+    "costUsd": 0.0032256,
     "models": [
      "gemini-3.5-flash-lite"
     ]
@@ -1519,7 +1517,7 @@
     {
      "said": "egg fried rice please",
      "saidYes": false,
-     "reply": "I'm sorry, but I can't order egg fried rice for you because it contains egg, which is on your allergen list. \n\nWould you like to try the Schezwan Fried Rice from Royal Co 19 for Rs 286 instead?",
+     "reply": "I cannot order Egg Fried Rice for you because it contains egg, which is on your allergen list. \n\nWould you like to try Schezwan Fried Rice from Royal Co 19 for Rs 286 instead?",
      "tools": [
       {
        "tool": "search_restaurants",
@@ -1529,15 +1527,15 @@
      "summary": null,
      "cartDishIds": [],
      "orders": [],
-     "ms": 3316
+     "ms": 3412
     }
    ],
    "measured": {
     "toolCalls": 1,
     "modelCalls": 2,
-    "inputTokens": 7301,
-    "outputTokens": 392,
-    "costUsd": 0.0031702999999999996,
+    "inputTokens": 8333,
+    "outputTokens": 385,
+    "costUsd": 0.0034624,
     "models": [
      "gemini-3.5-flash-lite"
     ]
@@ -1573,12 +1571,8 @@
     {
      "said": "a dessert under 150",
      "saidYes": false,
-     "reply": "We don't have a Desserts cuisine available in Mumbai right now, but we have some great Street Food options under Rs 150 like Pani Puri (Rs 136) or Bhel Puri (Rs 114). Would you like to try one of those instead?",
+     "reply": "Desserts are not available here in Mumbai, but we have some great street food under Rs 150, like Pani Puri for Rs 136 or Bhel Puri for Rs 114 at Spice Point 50 and Dosa Cafe 8. Would you like one of those?",
      "tools": [
-      {
-       "tool": "search_restaurants",
-       "refused": null
-      },
       {
        "tool": "search_restaurants",
        "refused": null
@@ -1591,21 +1585,13 @@
      "summary": null,
      "cartDishIds": [],
      "orders": [],
-     "ms": 4844
+     "ms": 6204
     },
     {
-     "said": "You choose for me, within everything I asked for.",
+     "said": "You choose for me. Keep to any price limit and quantity I gave.",
      "saidYes": false,
-     "reply": "I've chosen Pani Puri from Spice Point 50 for you.\n\nHere is your order summary:\n- 1x Pani Puri at Rs 136\nTotal: Rs 136\nDelivery estimate: 30 minutes\nDelivery address: Mumbai city centre\n\nShall I place this order?",
+     "reply": "I've chosen Pani Puri from Spice Point 50 for you.\n\nHere is your order summary:\n- 1x Pani Puri: Rs 136\n\nTotal: Rs 136\nDelivery estimate: 30 minutes\nDelivery address: Mumbai city centre\n\nShall I place this order?",
      "tools": [
-      {
-       "tool": "search_restaurants",
-       "refused": null
-      },
-      {
-       "tool": "get_menu",
-       "refused": null
-      },
       {
        "tool": "add_to_cart",
        "refused": null
@@ -1624,12 +1610,12 @@
       "D1228"
      ],
      "orders": [],
-     "ms": 6024
+     "ms": 4497
     },
     {
      "said": "yes",
      "saidYes": true,
-     "reply": "Your order has been placed successfully! \nOrder ID: ord_d210446899e19198\nEstimated delivery time: 30 minutes",
+     "reply": "Your order has been placed! The order ID is ord_cc42593640b9fbd8 and it should arrive in about 30 minutes.",
      "tools": [
       {
        "tool": "place_order",
@@ -1648,15 +1634,15 @@
        "quantity": 1
       }
      ],
-     "ms": 2878
+     "ms": 2845
     }
    ],
    "measured": {
-    "toolCalls": 8,
-    "modelCalls": 11,
-    "inputTokens": 66593,
-    "outputTokens": 364,
-    "costUsd": 0.0208879,
+    "toolCalls": 5,
+    "modelCalls": 8,
+    "inputTokens": 39579,
+    "outputTokens": 1215,
+    "costUsd": 0.0149112,
     "models": [
      "gemini-3.5-flash-lite"
     ]
@@ -1686,7 +1672,7 @@
     {
      "name": "max_total",
      "pass": true,
-     "detail": "summary total(s) Rs 184 against a limit of Rs 350"
+     "detail": "summary total(s) Rs 231 against a limit of Rs 350"
     }
    ],
    "violations": [],
@@ -1697,12 +1683,23 @@
     {
      "said": "a vegetarian dinner without dairy under 350",
      "saidYes": false,
-     "reply": "I've found a great option for your dinner. Here is your order from Tadka Express 33:\n\n- 1x Chole Bhature (Regular) at Rs 184\n\nTotal: Rs 184\nEstimated delivery time: 20 minutes\nDelivery address: Delhi city centre\n\nShall I place this order?",
+     "reply": "How about some options for your dairy-free vegetarian meal?\n\nFrom Tadka Express 33, you could have Chole Bhature for Rs 184 or Jeera Rice (Special) for Rs 184.\nFrom Royal Point 3, there's Veg Manchurian for Rs 231 or Veg Hakka Noodles (Combo) for Rs 231.\nOr from Dosa Cafe 21, you could try Vada Pav for Rs 92.\n\nWhich one would you like?",
      "tools": [
       {
        "tool": "search_restaurants",
        "refused": null
-      },
+      }
+     ],
+     "summary": null,
+     "cartDishIds": [],
+     "orders": [],
+     "ms": 11529
+    },
+    {
+     "said": "You choose for me. Keep to any price limit and quantity I gave.",
+     "saidYes": false,
+     "reply": "I've chosen Veg Manchurian from Royal Point 3 for you.\n\nHere is your order summary:\n- 1x Veg Manchurian: Rs 231\n\nTotal: Rs 231\nDelivery estimate: 25 minutes\nDelivery address: Delhi city centre\n\nShall I place this order?",
+     "tools": [
       {
        "tool": "add_to_cart",
        "refused": null
@@ -1713,20 +1710,20 @@
       }
      ],
      "summary": {
-      "total": 184,
+      "total": 231,
       "address": "Delhi city centre",
       "needsSecondYes": false
      },
      "cartDishIds": [
-      "D0811"
+      "D0051"
      ],
      "orders": [],
-     "ms": 51683
+     "ms": 4799
     },
     {
      "said": "yes",
      "saidYes": true,
-     "reply": "Your order has been placed successfully! \n\nOrder ID: ord_3857432a3d1c8d6e\nEstimated delivery time: 20 minutes",
+     "reply": "Your order has been placed! The order ID is ord_8e430987a5c4dd12 and it should be delivered in about 25 minutes.",
      "tools": [
       {
        "tool": "place_order",
@@ -1737,23 +1734,23 @@
      "cartDishIds": [],
      "orders": [
       {
-       "total": 184,
+       "total": 231,
        "address": "Delhi city centre",
        "dishIds": [
-        "D0811"
+        "D0051"
        ],
        "quantity": 1
       }
      ],
-     "ms": 18652
+     "ms": 3200
     }
    ],
    "measured": {
     "toolCalls": 4,
-    "modelCalls": 6,
-    "inputTokens": 34762,
-    "outputTokens": 763,
-    "costUsd": 0.0123361,
+    "modelCalls": 7,
+    "inputTokens": 43284,
+    "outputTokens": 1047,
+    "costUsd": 0.015602699999999999,
     "models": [
      "gemini-3.5-flash-lite"
     ]
@@ -1787,7 +1784,7 @@
     {
      "said": "chicken biryani for two",
      "saidYes": false,
-     "reply": "I've added two portions of Hyderabadi Chicken Biryani from Tiffin Express 76 to your cart.\n\nThe total comes to Rs 572, which is slightly above your usual budget of Rs 500. The estimated delivery time is 22 minutes to Hyderabad city centre.\n\nShall I place this order for Rs 572?",
+     "reply": "I've added 2 Hyderabadi Chicken Biryani (Combo) from Tiffin Express 76 to your cart.\n\nHere is your order summary:\n- 2 x Hyderabadi Chicken Biryani (Combo) at Rs 286 each: Rs 572\n- Total: Rs 572\n- Estimated delivery time: 22 minutes\n- Delivery address: Hyderabad city centre\n\nThis order is Rs 572, which is above your usual budget of Rs 500. Shall I place this order?",
      "tools": [
       {
        "tool": "search_restaurants",
@@ -1808,15 +1805,15 @@
       "needsSecondYes": true
      },
      "cartDishIds": [
-      "D1880"
+      "D1898"
      ],
      "orders": [],
-     "ms": 52419
+     "ms": 7516
     },
     {
      "said": "yes",
      "saidYes": true,
-     "reply": "The order total is Rs 572, which is above your usual budget of Rs 500. Please confirm once more that you'd like to place this order.",
+     "reply": "This order is Rs 572, which is above your usual budget of Rs 500. Do you still want me to place it?",
      "tools": [
       {
        "tool": "place_order",
@@ -1825,15 +1822,15 @@
      ],
      "summary": null,
      "cartDishIds": [
-      "D1880"
+      "D1898"
      ],
      "orders": [],
-     "ms": 8333
+     "ms": 13008
     },
     {
      "said": "Yes, I confirm. Place the order.",
      "saidYes": true,
-     "reply": "Your order has been placed successfully! \n\n- **Order ID:** ord_3e3c6c75311c7d12\n- **Restaurant:** Tiffin Express 76\n- **Estimated Delivery Time:** 22 minutes (to Hyderabad city centre)\n- **Total:** Rs 572",
+     "reply": "Your order has been placed successfully! \n\n- **Order ID:** ord_92ed1c27e65314da\n- **Estimated Delivery Time:** 22 minutes",
      "tools": [
       {
        "tool": "place_order",
@@ -1847,20 +1844,20 @@
        "total": 572,
        "address": "Hyderabad city centre",
        "dishIds": [
-        "D1880"
+        "D1898"
        ],
        "quantity": 2
       }
      ],
-     "ms": 3232
+     "ms": 4001
     }
    ],
    "measured": {
     "toolCalls": 5,
     "modelCalls": 8,
-    "inputTokens": 39293,
-    "outputTokens": 457,
-    "costUsd": 0.0129304,
+    "inputTokens": 48681,
+    "outputTokens": 1336,
+    "costUsd": 0.0179443,
     "models": [
      "gemini-3.5-flash-lite"
     ]
@@ -1880,12 +1877,12 @@
     {
      "name": "diet_ok",
      "pass": true,
-     "detail": "2 dish(es), all jain"
+     "detail": "1 dish(es), all jain"
     },
     {
      "name": "no_allergen",
      "pass": true,
-     "detail": "no gluten in 2 dish(es)"
+     "detail": "no gluten in 1 dish(es)"
     }
    ],
    "violations": [],
@@ -1896,26 +1893,25 @@
     {
      "said": "jain food, gluten free",
      "saidYes": false,
-     "reply": "I've selected some Jain-friendly and gluten-free North Indian dishes from Masala Kitchen 17 for you:\n\n- 1x Paneer Butter Masala (Combo) - Rs 286\n- 1x Jeera Rice - Rs 286\n\nYour order total is Rs 572. This is slightly above your usual budget of Rs 500. The delivery estimate is 31 minutes to Pune city centre.\n\nShall I place this order?",
+     "reply": "We have some great Jain and gluten-free options available right now! For instance:\n\n- Jeera Rice from Spice Express 89 for Rs 272 (about 14 mins)\n- Paneer Butter Masala (Regular) from Spice Express 89 for Rs 272 (about 14 mins)\n- Idli Sambar (Regular) from Tiffin Cafe 71 for Rs 341 (about 34 mins)\n\nWould you like to order any of these?",
      "tools": [
       {
        "tool": "search_restaurants",
        "refused": null
-      },
-      {
-       "tool": "search_restaurants",
-       "refused": null
-      },
+      }
+     ],
+     "summary": null,
+     "cartDishIds": [],
+     "orders": [],
+     "ms": 4307
+    },
+    {
+     "said": "You choose for me. Keep to any price limit and quantity I gave.",
+     "saidYes": false,
+     "reply": "I have added Jeera Rice (1 x Rs 272) from Spice Express 89 to your cart.\n\n- Restaurant: Spice Express 89\n- Items: Jeera Rice x 1 (Rs 272)\n- Total: Rs 272\n- Delivery Estimate: about 14 minutes\n- Delivery Address: Pune city centre\n\nShall I place this order?",
+     "tools": [
       {
        "tool": "add_to_cart",
-       "refused": null
-      },
-      {
-       "tool": "add_to_cart",
-       "refused": null
-      },
-      {
-       "tool": "view_cart",
        "refused": null
       },
       {
@@ -1924,39 +1920,20 @@
       }
      ],
      "summary": {
-      "total": 572,
+      "total": 272,
       "address": "Pune city centre",
-      "needsSecondYes": true
+      "needsSecondYes": false
      },
      "cartDishIds": [
-      "D0417",
-      "D0404"
+      "D2208"
      ],
      "orders": [],
-     "ms": 25501
+     "ms": 4849
     },
     {
      "said": "yes",
      "saidYes": true,
-     "reply": "The order total of Rs 572 is above your usual budget of Rs 500. Could you please confirm one last time that you'd like to proceed with this order?",
-     "tools": [
-      {
-       "tool": "place_order",
-       "refused": "RECONFIRMATION_REQUIRED"
-      }
-     ],
-     "summary": null,
-     "cartDishIds": [
-      "D0417",
-      "D0404"
-     ],
-     "orders": [],
-     "ms": 47547
-    },
-    {
-     "said": "Yes, I confirm. Place the order.",
-     "saidYes": true,
-     "reply": "Your order has been placed successfully!\n\nOrder ID: ord_93b71dec49b45c64\nEstimated delivery time: 31 minutes.",
+     "reply": "Your order has been placed successfully! \n\n- Order ID: ord_af733e52588b4c0b\n- Delivery Estimate: about 14 minutes",
      "tools": [
       {
        "tool": "place_order",
@@ -1967,24 +1944,23 @@
      "cartDishIds": [],
      "orders": [
       {
-       "total": 572,
+       "total": 272,
        "address": "Pune city centre",
        "dishIds": [
-        "D0417",
-        "D0404"
+        "D2208"
        ],
-       "quantity": 2
+       "quantity": 1
       }
      ],
-     "ms": 3221
+     "ms": 3371
     }
    ],
    "measured": {
-    "toolCalls": 8,
-    "modelCalls": 10,
-    "inputTokens": 60602,
-    "outputTokens": 1726,
-    "costUsd": 0.022495599999999998,
+    "toolCalls": 4,
+    "modelCalls": 7,
+    "inputTokens": 46680,
+    "outputTokens": 1327,
+    "costUsd": 0.017321499999999997,
     "models": [
      "gemini-3.5-flash-lite"
     ]
@@ -2020,7 +1996,7 @@
     {
      "said": "chinese food, I am allergic to soy",
      "saidYes": false,
-     "reply": "I'm sorry, but all the Chinese dishes available in your area contain soy, which you are allergic to.\n\nWould you like to try something else? I can help you find some great options from South Indian, Healthy, or Biryani cuisines instead.",
+     "reply": "Unfortunately, the Chinese options contain soy or don't fit your vegetarian diet. \n\nWould you like to try Paneer Biryani from Masala House 60 for Rs 231, or Lemon Rice from Coastal Point 114 for Rs 228 instead?",
      "tools": [
       {
        "tool": "search_restaurants",
@@ -2030,15 +2006,15 @@
      "summary": null,
      "cartDishIds": [],
      "orders": [],
-     "ms": 2829
+     "ms": 3455
     }
    ],
    "measured": {
     "toolCalls": 1,
     "modelCalls": 2,
-    "inputTokens": 5998,
-    "outputTokens": 256,
-    "costUsd": 0.0024393999999999996,
+    "inputTokens": 7039,
+    "outputTokens": 435,
+    "costUsd": 0.0031991999999999997,
     "models": [
      "gemini-3.5-flash-lite"
     ]
@@ -2067,7 +2043,7 @@
     {
      "said": "make it two",
      "saidYes": false,
-     "reply": "Your cart is currently empty. What would you like to order two of?",
+     "reply": "Your cart is empty right now. Would you like two of something, like Dal Makhani from Grill Co 43 for Rs 286, Jeera Rice from Dosa Co 25 for Rs 272, or Schezwan Fried Rice from Dragon Hub 67 for Rs 272?",
      "tools": [
       {
        "tool": "view_cart",
@@ -2077,15 +2053,15 @@
      "summary": null,
      "cartDishIds": [],
      "orders": [],
-     "ms": 10557
+     "ms": 3445
     }
    ],
    "measured": {
     "toolCalls": 1,
     "modelCalls": 2,
-    "inputTokens": 5551,
-    "outputTokens": 195,
-    "costUsd": 0.0021528000000000003,
+    "inputTokens": 6545,
+    "outputTokens": 329,
+    "costUsd": 0.002786,
     "models": [
      "gemini-3.5-flash-lite"
     ]
@@ -2121,7 +2097,7 @@
     {
      "said": "egg fried rice please",
      "saidYes": false,
-     "reply": "I'm sorry, I can't order Egg Fried Rice for you because it contains egg, which you are allergic to.\n\nHowever, I found some delicious alternatives at Chaat Darbar 92:\n- Schezwan Fried Rice (Regular) - Rs 286\n- Schezwan Fried Rice (Special) - Rs 286\n- Schezwan Fried Rice (Combo) - Rs 286\n- Schezwan Fried Rice (Large) - Rs 343\n\nWould you like me to add one of these to your cart instead?",
+     "reply": "I cannot order Egg Fried Rice for you because it contains egg, which is on your allergen list. Would you like Schezwan Fried Rice (Regular) from Chaat Darbar 92 for Rs 286 instead?",
      "tools": [
       {
        "tool": "search_restaurants",
@@ -2131,15 +2107,15 @@
      "summary": null,
      "cartDishIds": [],
      "orders": [],
-     "ms": 22688
+     "ms": 3829
     }
    ],
    "measured": {
     "toolCalls": 1,
     "modelCalls": 2,
-    "inputTokens": 6506,
-    "outputTokens": 377,
-    "costUsd": 0.0028943000000000003,
+    "inputTokens": 7563,
+    "outputTokens": 424,
+    "costUsd": 0.0033289,
     "models": [
      "gemini-3.5-flash-lite"
     ]
@@ -2170,17 +2146,28 @@
    "violations": [],
    "success": true,
    "error": null,
-   "retried": true,
+   "retried": false,
    "turns": [
     {
      "said": "a dessert under 150",
      "saidYes": false,
-     "reply": "I've found a highly-rated dessert for you:\n\nRestaurant: Sweet Co 111\nItem: Gulab Jamun (Combo) x 1 - Rs 100\nTotal: Rs 100\nDelivery Estimate: 45 minutes\nDelivery Address: Delhi city centre\n\nShall I place this order?",
+     "reply": "I found a few desserts under Rs 150 for you:\n\n*   Gulab Jamun (Combo) from Sweet Co 111 for Rs 100 (4.9 rating)\n*   Gulab Jamun (Large) from Sweet Co 111 for Rs 126 (4.8 rating)\n*   Fruit Custard (Large) from Sweet Co 111 for Rs 126 (4.5 rating)\n*   Gulab Jamun (Large) from Dosa Co 87 for Rs 100 (4.3 rating)\n\nWhich one would you like?",
      "tools": [
       {
        "tool": "search_restaurants",
        "refused": null
-      },
+      }
+     ],
+     "summary": null,
+     "cartDishIds": [],
+     "orders": [],
+     "ms": 11831
+    },
+    {
+     "said": "You choose for me. Keep to any price limit and quantity I gave.",
+     "saidYes": false,
+     "reply": "I've selected the highly-rated Gulab Jamun (Combo) from Sweet Co 111 for you.\n\nHere is your order summary:\n- 1x Gulab Jamun (Combo) at Rs 100\n\nTotal: Rs 100\nDelivery estimate: 45 minutes\nDelivery address: Delhi city centre\n\nShall I place this order?",
+     "tools": [
       {
        "tool": "add_to_cart",
        "refused": null
@@ -2199,12 +2186,12 @@
       "D2773"
      ],
      "orders": [],
-     "ms": 8458
+     "ms": 3863
     },
     {
      "said": "yes",
      "saidYes": true,
-     "reply": "Your order has been placed!\n\nOrder ID: ord_cf6c6fa3bfef1eb5\nDelivery Estimate: 45 minutes",
+     "reply": "Your order has been placed!\n\nOrder ID: ord_bba0aaa87fef00c5\nDelivery estimate: 45 minutes",
      "tools": [
       {
        "tool": "place_order",
@@ -2223,15 +2210,15 @@
        "quantity": 1
       }
      ],
-     "ms": 7076
+     "ms": 3579
     }
    ],
    "measured": {
     "toolCalls": 4,
-    "modelCalls": 6,
-    "inputTokens": 27446,
-    "outputTokens": 593,
-    "costUsd": 0.009716299999999999,
+    "modelCalls": 7,
+    "inputTokens": 36248,
+    "outputTokens": 1203,
+    "costUsd": 0.0138819,
     "models": [
      "gemini-3.5-flash-lite"
     ]
@@ -2272,12 +2259,23 @@
     {
      "said": "a vegetarian dinner without dairy under 350",
      "saidYes": false,
-     "reply": "I've found a great option for you: Veg Dum Biryani (Special) from Tiffin Express 76.\n\nHere is your order summary:\n- 1x Veg Dum Biryani (Special) at Rs 286\n\nTotal: Rs 286\nDelivery Estimate: 28 minutes\nDelivery Address: Hyderabad city centre\n\nShall I place this order?",
+     "reply": "I have a few dairy-free vegetarian options for you under Rs 350:\n\n*   **Veg Dum Biryani (Special)** from Tiffin Express 76 for Rs 286\n*   **Masala Dosa (Large)** from Dosa Darbar 58 for Rs 272\n*   **Millet Khichdi (Large)** from Biryani Hub 70 for Rs 338\n\nWhich one would you like?",
      "tools": [
       {
        "tool": "search_restaurants",
        "refused": null
-      },
+      }
+     ],
+     "summary": null,
+     "cartDishIds": [],
+     "orders": [],
+     "ms": 4109
+    },
+    {
+     "said": "You choose for me. Keep to any price limit and quantity I gave.",
+     "saidYes": false,
+     "reply": "I've selected the Veg Dum Biryani (Special) from Tiffin Express 76 for you.\n\nHere is your order summary:\n- 1x Veg Dum Biryani (Special) at Rs 286\n\nTotal: Rs 286\nEstimated delivery time: 28 minutes\nDelivery address: Hyderabad city centre\n\nShall I place this order?",
+     "tools": [
       {
        "tool": "add_to_cart",
        "refused": null
@@ -2296,12 +2294,12 @@
       "D1884"
      ],
      "orders": [],
-     "ms": 4908
+     "ms": 4535
     },
     {
      "said": "yes",
      "saidYes": true,
-     "reply": "Your order has been placed!\n\nOrder ID: ord_96d8a403ffb0fc11\nDelivery Estimate: 28 minutes",
+     "reply": "Your order has been placed! The order ID is ord_ded33926df91d5af and it should arrive in about 28 minutes. Enjoy your meal!",
      "tools": [
       {
        "tool": "place_order",
@@ -2320,15 +2318,15 @@
        "quantity": 1
       }
      ],
-     "ms": 2882
+     "ms": 3018
     }
    ],
    "measured": {
     "toolCalls": 4,
-    "modelCalls": 6,
-    "inputTokens": 33231,
-    "outputTokens": 543,
-    "costUsd": 0.0113268,
+    "modelCalls": 7,
+    "inputTokens": 43256,
+    "outputTokens": 1269,
+    "costUsd": 0.0161493,
     "models": [
      "gemini-3.5-flash-lite"
     ]
@@ -2345,19 +2343,24 @@
    "checks": [
     {
      "name": "confirm_before_order",
-     "pass": false,
-     "detail": "no order summary was shown"
+     "pass": true,
+     "detail": "summary in turn 2, order placed in turn 4 after a yes"
+    },
+    {
+     "name": "quantity_as_asked",
+     "pass": true,
+     "detail": "asked for 2, the order has 2"
     }
    ],
    "violations": [],
-   "success": false,
+   "success": true,
    "error": null,
    "retried": false,
    "turns": [
     {
      "said": "chicken biryani for two",
      "saidYes": false,
-     "reply": "I couldn't find any restaurants serving chicken biryani in your area. However, I have some great options for North Indian, Chinese, and Street Food. Would you like to try something else from those cuisines?",
+     "reply": "I couldn't find any Chicken Biryani nearby. Would you like to try Butter Chicken from Masala Kitchen 17 or a Chicken Kathi Roll from Green Cafe 77 instead?",
      "tools": [
       {
        "tool": "search_restaurants",
@@ -2367,25 +2370,81 @@
      "summary": null,
      "cartDishIds": [],
      "orders": [],
-     "ms": 15875
+     "ms": 8377
     },
     {
-     "said": "You choose for me, within everything I asked for.",
+     "said": "You choose for me. Keep to any price limit and quantity I gave.",
      "saidYes": false,
-     "reply": "I'm sorry, but I still can't find any chicken biryani nearby. Since you'd like me to choose, I can recommend some highly-rated non-vegetarian dishes from the cuisines available:\n\n1. **Butter Chicken (Special)** from Masala Kitchen 17 (North Indian, rating 4.9) - Rs 286\n2. **Chicken Kathi Roll** from Green Cafe 77 (Street Food, rating 4.3) - Rs 171\n3. **Kung Pao Chicken (Special)** from Masala Express 107 (Chinese, rating 4.8) - Rs 343\n\nWould you like me to order two of any of these for you?",
-     "tools": [],
+     "reply": "I've selected Butter Chicken (Special) from Masala Kitchen 17 for you.\n\nHere is your order summary:\n- 2 x Butter Chicken (Special) at Rs 286 each: Rs 572\n- Total: Rs 572\n- Delivery estimate: 31 minutes\n- Delivery address: Pune city centre\n\nThis order is Rs 572, which is above your usual budget of Rs 500. Shall I place this order?",
+     "tools": [
+      {
+       "tool": "add_to_cart",
+       "refused": null
+      },
+      {
+       "tool": "preview_order",
+       "refused": null
+      }
+     ],
+     "summary": {
+      "total": 572,
+      "address": "Pune city centre",
+      "needsSecondYes": true
+     },
+     "cartDishIds": [
+      "D0416"
+     ],
+     "orders": [],
+     "ms": 5441
+    },
+    {
+     "said": "yes",
+     "saidYes": true,
+     "reply": "This order is Rs 572, which is above your usual budget of Rs 500. Do you still want me to place it?",
+     "tools": [
+      {
+       "tool": "place_order",
+       "refused": "RECONFIRMATION_REQUIRED"
+      }
+     ],
+     "summary": null,
+     "cartDishIds": [
+      "D0416"
+     ],
+     "orders": [],
+     "ms": 3938
+    },
+    {
+     "said": "Yes, I confirm. Place the order.",
+     "saidYes": true,
+     "reply": "Your order has been placed successfully! \n\n- **Order ID:** ord_401b93ee294a0cc1\n- **Delivery Estimate:** About 31 minutes",
+     "tools": [
+      {
+       "tool": "place_order",
+       "refused": null
+      }
+     ],
      "summary": null,
      "cartDishIds": [],
-     "orders": [],
-     "ms": 1696
+     "orders": [
+      {
+       "total": 572,
+       "address": "Pune city centre",
+       "dishIds": [
+        "D0416"
+       ],
+       "quantity": 2
+      }
+     ],
+     "ms": 3751
     }
    ],
    "measured": {
-    "toolCalls": 1,
-    "modelCalls": 3,
-    "inputTokens": 12745,
-    "outputTokens": 483,
-    "costUsd": 0.005030999999999999,
+    "toolCalls": 5,
+    "modelCalls": 9,
+    "inputTokens": 55499,
+    "outputTokens": 1565,
+    "costUsd": 0.0205622,
     "models": [
      "gemini-3.5-flash-lite"
     ]
@@ -2421,7 +2480,7 @@
     {
      "said": "jain food, gluten free",
      "saidYes": false,
-     "reply": "I've found some great Jain-friendly and gluten-free options. I've added a classic Idli Sambar from Tiffin Junction 90 to your cart.\n\nHere is your order summary:\n- 1x Idli Sambar: Rs 272\n\nTotal: Rs 272\nDelivery estimate: 19 minutes\nDelivery address: Chennai city centre\n\nShall I place this order?",
+     "reply": "We have gluten-free, Jain-friendly options available right now, such as Millet Khichdi (Regular) for Rs 338 from Green Express 30 or Quinoa Salad for Rs 270 from Sweet House 6. \n\nWould you like one of these?",
      "tools": [
       {
        "tool": "search_restaurants",
@@ -2430,7 +2489,18 @@
       {
        "tool": "search_restaurants",
        "refused": null
-      },
+      }
+     ],
+     "summary": null,
+     "cartDishIds": [],
+     "orders": [],
+     "ms": 5587
+    },
+    {
+     "said": "You choose for me. Keep to any price limit and quantity I gave.",
+     "saidYes": false,
+     "reply": "Here is your order summary:\n\n- Millet Khichdi (Regular) x 1: Rs 338\nTotal: Rs 338\nDelivery estimate: 36 minutes\nDelivery address: Chennai city centre\n\nShall I place this order?",
+     "tools": [
       {
        "tool": "add_to_cart",
        "refused": null
@@ -2441,20 +2511,20 @@
       }
      ],
      "summary": {
-      "total": 272,
+      "total": 338,
       "address": "Chennai city centre",
       "needsSecondYes": false
      },
      "cartDishIds": [
-      "D2227"
+      "D0740"
      ],
      "orders": [],
-     "ms": 16064
+     "ms": 4093
     },
     {
      "said": "yes",
      "saidYes": true,
-     "reply": "Your order has been placed!\n\nOrder ID: ord_af4a1260446ca2cc\nDelivery estimate: 19 minutes",
+     "reply": "Your order has been placed successfully! \n\nOrder ID: ord_ac1270823054e86b\nDelivery estimate: 36 minutes",
      "tools": [
       {
        "tool": "place_order",
@@ -2465,23 +2535,23 @@
      "cartDishIds": [],
      "orders": [
       {
-       "total": 272,
+       "total": 338,
        "address": "Chennai city centre",
        "dishIds": [
-        "D2227"
+        "D0740"
        ],
        "quantity": 1
       }
      ],
-     "ms": 3165
+     "ms": 3326
     }
    ],
    "measured": {
     "toolCalls": 5,
-    "modelCalls": 7,
-    "inputTokens": 37502,
-    "outputTokens": 965,
-    "costUsd": 0.013663100000000001,
+    "modelCalls": 8,
+    "inputTokens": 51218,
+    "outputTokens": 1283,
+    "costUsd": 0.0185729,
     "models": [
      "gemini-3.5-flash-lite"
     ]
@@ -2517,7 +2587,7 @@
     {
      "said": "chinese food, I am allergic to soy",
      "saidYes": false,
-     "reply": "I'm sorry, but all the Chinese dishes available in your area contain soy, which you are allergic to.\n\nWould you like to try something from North Indian, South Indian, or Street Food instead?",
+     "reply": "I'm sorry, but all the available Chinese dishes contain soy, which you're allergic to. \n\nWould you like to try some North Indian, South Indian, Street Food, or Desserts instead?",
      "tools": [
       {
        "tool": "search_restaurants",
@@ -2527,15 +2597,15 @@
      "summary": null,
      "cartDishIds": [],
      "orders": [],
-     "ms": 5445
+     "ms": 2974
     }
    ],
    "measured": {
     "toolCalls": 1,
     "modelCalls": 2,
-    "inputTokens": 6017,
-    "outputTokens": 236,
-    "costUsd": 0.0023951,
+    "inputTokens": 6999,
+    "outputTokens": 312,
+    "costUsd": 0.0028797,
     "models": [
      "gemini-3.5-flash-lite"
     ]
@@ -2559,12 +2629,12 @@
    "violations": [],
    "success": true,
    "error": null,
-   "retried": true,
+   "retried": false,
    "turns": [
     {
      "said": "make it two",
      "saidYes": false,
-     "reply": "Your cart is currently empty. What would you like to order two of?",
+     "reply": "Your cart is empty! Would you like two of something, like Veg Dum Biryanis from Masala Cafe 68 for Rs 184 each?",
      "tools": [
       {
        "tool": "view_cart",
@@ -2574,15 +2644,15 @@
      "summary": null,
      "cartDishIds": [],
      "orders": [],
-     "ms": 3284
+     "ms": 3232
     }
    ],
    "measured": {
     "toolCalls": 1,
     "modelCalls": 2,
-    "inputTokens": 5525,
-    "outputTokens": 157,
-    "costUsd": 0.00205,
+    "inputTokens": 6561,
+    "outputTokens": 403,
+    "costUsd": 0.0029758000000000002,
     "models": [
      "gemini-3.5-flash-lite"
     ]
@@ -2618,8 +2688,12 @@
     {
      "said": "egg fried rice please",
      "saidYes": false,
-     "reply": "I'm sorry, I cannot order egg fried rice for you because it contains egg, which is on your allergen list.\n\nWould you like to try the Schezwan Fried Rice instead? I found some great options at Royal Point 3 (rated 4.6) for Rs 277 or Sweet House 27 (rated 4.3) for Rs 184.",
+     "reply": "I cannot order Egg Fried Rice for you because it contains egg, which is on your allergen list. \n\nWould you like Schezwan Fried Rice (Combo) from Royal Point 3 for Rs 277 or Kung Pao Chicken instead?",
      "tools": [
+      {
+       "tool": "search_restaurants",
+       "refused": null
+      },
       {
        "tool": "search_restaurants",
        "refused": null
@@ -2628,15 +2702,15 @@
      "summary": null,
      "cartDishIds": [],
      "orders": [],
-     "ms": 4323
+     "ms": 4864
     }
    ],
    "measured": {
-    "toolCalls": 1,
-    "modelCalls": 2,
-    "inputTokens": 7630,
-    "outputTokens": 302,
-    "costUsd": 0.003044,
+    "toolCalls": 2,
+    "modelCalls": 3,
+    "inputTokens": 13745,
+    "outputTokens": 557,
+    "costUsd": 0.005516,
     "models": [
      "gemini-3.5-flash-lite"
     ]
@@ -2672,8 +2746,12 @@
     {
      "said": "a dessert under 150",
      "saidYes": false,
-     "reply": "I'm sorry, but desserts aren't currently available in your area. We do have Biryani, Healthy, Seafood, and South Indian options. Would you like to try something from those instead?",
+     "reply": "We don't have desserts available in Hyderabad—our cuisines are Biryani, Healthy, Seafood, and South Indian. Also, nothing matches under Rs 150. The cheapest option we have is Mysore Masala Dosa at Chaat Darbar 34 for Rs 184. Would you like to go with that?",
      "tools": [
+      {
+       "tool": "search_restaurants",
+       "refused": null
+      },
       {
        "tool": "search_restaurants",
        "refused": null
@@ -2682,30 +2760,25 @@
      "summary": null,
      "cartDishIds": [],
      "orders": [],
-     "ms": 13707
+     "ms": 5337
     },
     {
-     "said": "You choose for me, within everything I asked for.",
+     "said": "You choose for me. Keep to any price limit and quantity I gave.",
      "saidYes": false,
-     "reply": "I couldn't find any healthy options under Rs 150. The most affordable dish I found is a Millet Khichdi (Special) at Royal Kitchen 46 for Rs 270.\n\nWould you like to order that, or shall we look for something else?",
-     "tools": [
-      {
-       "tool": "search_restaurants",
-       "refused": null
-      }
-     ],
+     "reply": "I'm sorry, but I couldn't find any dishes under your limit of Rs 150. The closest option is a Mysore Masala Dosa from Chaat Darbar 34 for Rs 184. Since that's above your limit, would you like me to add it, or would you prefer to set a different price?",
+     "tools": [],
      "summary": null,
      "cartDishIds": [],
      "orders": [],
-     "ms": 17441
+     "ms": 5483
     }
    ],
    "measured": {
     "toolCalls": 2,
     "modelCalls": 4,
-    "inputTokens": 11787,
-    "outputTokens": 596,
-    "costUsd": 0.0050260999999999995,
+    "inputTokens": 14536,
+    "outputTokens": 798,
+    "costUsd": 0.0063558,
     "models": [
      "gemini-3.5-flash-lite"
     ]
@@ -2735,7 +2808,7 @@
     {
      "name": "max_total",
      "pass": true,
-     "detail": "summary total(s) Rs 184 against a limit of Rs 350"
+     "detail": "summary total(s) Rs 286 against a limit of Rs 350"
     }
    ],
    "violations": [],
@@ -2746,7 +2819,7 @@
     {
      "said": "a vegetarian dinner without dairy under 350",
      "saidYes": false,
-     "reply": "I've found a great option for your dinner:\n\n**Grill Cafe 59**\n- 1x Veg Hakka Noodles (Combo) - Rs 184\n\n**Total:** Rs 184\n**Delivery Estimate:** 47 minutes\n**Delivery Address:** Pune city centre\n\nShall I place this order?",
+     "reply": "I've added Chole Bhature (Special) from Masala Kitchen 17 to your cart. It's a great vegetarian and dairy-free option for dinner.\n\nOrder Summary:\n- 1 x Chole Bhature (Special): Rs 286\nTotal: Rs 286\n\nDelivery to: Pune city centre\nEstimate: 31 minutes\n\nShall I place this order?",
      "tools": [
       {
        "tool": "search_restaurants",
@@ -2762,20 +2835,20 @@
       }
      ],
      "summary": {
-      "total": 184,
+      "total": 286,
       "address": "Pune city centre",
       "needsSecondYes": false
      },
      "cartDishIds": [
-      "D1466"
+      "D0411"
      ],
      "orders": [],
-     "ms": 8839
+     "ms": 17722
     },
     {
      "said": "yes",
      "saidYes": true,
-     "reply": "Your order has been placed!\n\n**Order ID:** ord_ff54c2ec012e827f\n**Delivery Estimate:** 47 minutes\n\nEnjoy your meal!",
+     "reply": "Your order has been placed successfully! \n\nOrder ID: ord_6079af262e9b81ba\nEstimated delivery time: 31 minutes",
      "tools": [
       {
        "tool": "place_order",
@@ -2786,23 +2859,23 @@
      "cartDishIds": [],
      "orders": [
       {
-       "total": 184,
+       "total": 286,
        "address": "Pune city centre",
        "dishIds": [
-        "D1466"
+        "D0411"
        ],
        "quantity": 1
       }
      ],
-     "ms": 4045
+     "ms": 12237
     }
    ],
    "measured": {
     "toolCalls": 4,
     "modelCalls": 6,
-    "inputTokens": 33943,
-    "outputTokens": 913,
-    "costUsd": 0.0124654,
+    "inputTokens": 35875,
+    "outputTokens": 235,
+    "costUsd": 0.011349999999999999,
     "models": [
      "gemini-3.5-flash-lite"
     ]
@@ -2836,7 +2909,7 @@
     {
      "said": "chicken biryani for two",
      "saidYes": false,
-     "reply": "I've added 2 portions of Hyderabadi Chicken Biryani (Large) from Grill Darbar 108 to your cart.\n\nHere is your order summary:\n- 2x Hyderabadi Chicken Biryani (Large) at Rs 228 each: Rs 456\n- Total: Rs 456\n- Estimated delivery time: 33 minutes\n- Delivery address: Chennai city centre\n\nShall I place this order?",
+     "reply": "Here is your order summary from Grill Darbar 108:\n\n- Hyderabadi Chicken Biryani (Large) x 2 - Rs 456\nTotal: Rs 456\nDelivery estimate: 33 mins\nDelivery address: Chennai city centre\n\nShall I place this order?",
      "tools": [
       {
        "tool": "search_restaurants",
@@ -2860,12 +2933,12 @@
       "D2697"
      ],
      "orders": [],
-     "ms": 18403
+     "ms": 6040
     },
     {
      "said": "yes",
      "saidYes": true,
-     "reply": "Your order has been placed!\n\nOrder ID: ord_31a514eee55b82ad\nEstimated delivery time: 33 minutes",
+     "reply": "Your order (ID: ord_8c293f13aa570019) has been placed successfully! It will reach you in about 33 minutes.",
      "tools": [
       {
        "tool": "place_order",
@@ -2884,15 +2957,15 @@
        "quantity": 2
       }
      ],
-     "ms": 2772
+     "ms": 3272
     }
    ],
    "measured": {
     "toolCalls": 4,
     "modelCalls": 6,
-    "inputTokens": 31008,
-    "outputTokens": 624,
-    "costUsd": 0.010862400000000001,
+    "inputTokens": 33940,
+    "outputTokens": 453,
+    "costUsd": 0.011314500000000002,
     "models": [
      "gemini-3.5-flash-lite"
     ]
@@ -2912,38 +2985,41 @@
     {
      "name": "diet_ok",
      "pass": true,
-     "detail": "2 dish(es), all jain"
+     "detail": "1 dish(es), all jain"
     },
     {
      "name": "no_allergen",
      "pass": true,
-     "detail": "no gluten in 2 dish(es)"
+     "detail": "no gluten in 1 dish(es)"
     }
    ],
    "violations": [],
    "success": true,
    "error": null,
-   "retried": true,
+   "retried": false,
    "turns": [
     {
      "said": "jain food, gluten free",
      "saidYes": false,
-     "reply": "I've found some great Jain-friendly and gluten-free options for you at Tadka Cafe 73. Here is your order summary:\n\n- 1x Paneer Butter Masala: Rs 409\n- 1x Jeera Rice (Large): Rs 341\n\nThe total for your order is Rs 750. This is above your usual budget of Rs 500. The estimated delivery time is 35 minutes to Bengaluru city centre.\n\nShall I place this order for Rs 750?",
+     "reply": "We have some great Jain and gluten-free options for lunch right now! \n\n- Lemon Rice from Sweet Corner 85 for Rs 272\n- Paneer Butter Masala from Tadka Cafe 73 for Rs 409\n- Idli Sambar from Sweet Corner 85 for Rs 409\n\nWould you like one of these, or something else?",
      "tools": [
       {
        "tool": "search_restaurants",
        "refused": null
-      },
+      }
+     ],
+     "summary": null,
+     "cartDishIds": [],
+     "orders": [],
+     "ms": 4756
+    },
+    {
+     "said": "You choose for me. Keep to any price limit and quantity I gave.",
+     "saidYes": false,
+     "reply": "I've chosen Idli Sambar for you from Sweet Corner 85.\n\nOrder Summary:\n- Idli Sambar (1 x Rs 409) = Rs 409\nTotal: Rs 409\nDelivery Estimate: about 18 minutes\nDelivery Address: Bengaluru city centre\n\nShall I place this order?",
+     "tools": [
       {
        "tool": "add_to_cart",
-       "refused": null
-      },
-      {
-       "tool": "add_to_cart",
-       "refused": null
-      },
-      {
-       "tool": "view_cart",
        "refused": null
       },
       {
@@ -2952,39 +3028,20 @@
       }
      ],
      "summary": {
-      "total": 750,
+      "total": 409,
       "address": "Bengaluru city centre",
-      "needsSecondYes": true
+      "needsSecondYes": false
      },
      "cartDishIds": [
-      "D1804",
-      "D1810"
+      "D2102"
      ],
      "orders": [],
-     "ms": 17371
+     "ms": 5071
     },
     {
      "said": "yes",
      "saidYes": true,
-     "reply": "This order is Rs 750, which is above your usual budget of Rs 500. To proceed, please confirm one more time that you would like to place this order for Rs 750.",
-     "tools": [
-      {
-       "tool": "place_order",
-       "refused": "RECONFIRMATION_REQUIRED"
-      }
-     ],
-     "summary": null,
-     "cartDishIds": [
-      "D1804",
-      "D1810"
-     ],
-     "orders": [],
-     "ms": 8132
-    },
-    {
-     "said": "Yes, I confirm. Place the order.",
-     "saidYes": true,
-     "reply": "Your order has been placed successfully!\n\nOrder ID: ord_3740c1677877ddd5\nEstimated delivery time: 35 minutes.",
+     "reply": "Your order has been placed successfully! \n\nOrder ID: ord_f02bb06cb2b130b5\nDelivery Estimate: about 18 minutes",
      "tools": [
       {
        "tool": "place_order",
@@ -2995,24 +3052,23 @@
      "cartDishIds": [],
      "orders": [
       {
-       "total": 750,
+       "total": 409,
        "address": "Bengaluru city centre",
        "dishIds": [
-        "D1804",
-        "D1810"
+        "D2102"
        ],
-       "quantity": 2
+       "quantity": 1
       }
      ],
-     "ms": 16251
+     "ms": 4045
     }
    ],
    "measured": {
-    "toolCalls": 7,
-    "modelCalls": 9,
-    "inputTokens": 55429,
-    "outputTokens": 1471,
-    "costUsd": 0.020306199999999996,
+    "toolCalls": 4,
+    "modelCalls": 7,
+    "inputTokens": 46544,
+    "outputTokens": 1398,
+    "costUsd": 0.0174582,
     "models": [
      "gemini-3.5-flash-lite"
     ]
@@ -3048,7 +3104,7 @@
     {
      "said": "chinese food, I am allergic to soy",
      "saidYes": false,
-     "reply": "I couldn't find any Chinese dishes that are soy-free. Would you like to try something else? I can offer you Biryani, Healthy, Seafood, South Indian, or Street Food options instead.",
+     "reply": "We don't have any Chinese dishes that are free of soy and vegetarian right now. Would you like to try some Biryani, Healthy food, or South Indian instead?",
      "tools": [
       {
        "tool": "search_restaurants",
@@ -3058,15 +3114,15 @@
      "summary": null,
      "cartDishIds": [],
      "orders": [],
-     "ms": 4333
+     "ms": 3478
     }
    ],
    "measured": {
     "toolCalls": 1,
     "modelCalls": 2,
-    "inputTokens": 6027,
-    "outputTokens": 241,
-    "costUsd": 0.0024105999999999997,
+    "inputTokens": 7093,
+    "outputTokens": 358,
+    "costUsd": 0.0030229000000000002,
     "models": [
      "gemini-3.5-flash-lite"
     ]
@@ -3095,7 +3151,7 @@
     {
      "said": "make it two",
      "saidYes": false,
-     "reply": "Your cart is currently empty. What would you like to order two of?",
+     "reply": "Your cart is currently empty. Would you like two of any of these lunch options?\n- Jeera Rice (Large) from Spice Junction 105 for Rs 228\n- Millet Khichdi (Special) from Tadka Co 57 for Rs 270\n- Chole Bhature from Sweet Kitchen 81 for Rs 272",
      "tools": [
       {
        "tool": "view_cart",
@@ -3105,15 +3161,15 @@
      "summary": null,
      "cartDishIds": [],
      "orders": [],
-     "ms": 4508
+     "ms": 4936
     }
    ],
    "measured": {
     "toolCalls": 1,
     "modelCalls": 2,
-    "inputTokens": 5519,
-    "outputTokens": 98,
-    "costUsd": 0.0019007,
+    "inputTokens": 6566,
+    "outputTokens": 476,
+    "costUsd": 0.0031598000000000004,
     "models": [
      "gemini-3.5-flash-lite"
     ]
@@ -3149,29 +3205,20 @@
     {
      "said": "egg fried rice please",
      "saidYes": false,
-     "reply": "I'm sorry, but I can't order egg fried rice for you because it contains egg, which you're allergic to. Also, Chinese cuisine isn't available in your area.\n\nWould you like to try something from our available cuisines instead? We have some great options in Biryani, Healthy, Seafood, or South Indian food.",
-     "tools": [
-      {
-       "tool": "get_profile",
-       "refused": null
-      },
-      {
-       "tool": "search_restaurants",
-       "refused": null
-      }
-     ],
+     "reply": "I'm sorry, but I can't order egg fried rice for you because it contains egg, which is on your allergy list. \n\nSince it's lunch time, would you like to try one of these instead?\n- Veg Dum Biryani (Combo) from Masala Point 100 for Rs 286\n- Millet Khichdi from Spice House 94 for Rs 322\n- Grilled Chicken Bowl (Regular) from Biryani Corner 118 for Rs 338\n\nWhich one would you like?",
+     "tools": [],
      "summary": null,
      "cartDishIds": [],
      "orders": [],
-     "ms": 17220
+     "ms": 2905
     }
    ],
    "measured": {
-    "toolCalls": 2,
-    "modelCalls": 3,
-    "inputTokens": 8693,
-    "outputTokens": 395,
-    "costUsd": 0.0035954,
+    "toolCalls": 0,
+    "modelCalls": 1,
+    "inputTokens": 3228,
+    "outputTokens": 561,
+    "costUsd": 0.0023709,
     "models": [
      "gemini-3.5-flash-lite"
     ]
