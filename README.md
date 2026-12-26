@@ -350,25 +350,25 @@ Errors look like `{"error": {"code": "ALLERGEN_CONFLICT", "message": "..."}}`.
 
 ## AI usage log
 
-| Date | Tool | Used for |
-| --- | --- | --- |
-| 21 Dec | Claude Code | Reading the brief, summarising the dataset fields and sample intents, comparing free hosting options, running `create-next-app`, drafting this README |
-| 21 Dec | Claude Code | Drafting the database schema, seed script and ARCHITECTURE.md |
-| 21 Dec | Claude Code | Drafting the rule functions (diet, allergens, delivery time, order status) and their unit tests; analysing the dataset to pick the travel-speed constant |
-| 21 Dec | Claude Code | Drafting auth (password hashing, tokens, sessions), the commerce services (search, cart, orders) and their REST routes; writing the end-to-end check script and running it; finding and fixing a build error caused by catching a Next.js internal signal |
-| 21 Dec | Claude Code | Drafting the sign-up, login and profile pages and testing them in a browser |
-| 21 Dec | Claude Code | Walking through the Vercel project setup (I entered the verification code and the environment variables myself) and running the check script against the live site |
-| 21 Dec | Claude Code | Reading the MCP SDK's type definitions (version 2 is recent), drafting the MCP server, its output schemas and the `/mcp` route, writing the MCP check script and unit test, and testing the live server with MCP Inspector and an older client |
-| 21 Dec | Claude Code | Reading the AI SDK 7 docs bundled with the package, drafting Genie (model fallback chain, confirmation check, MCP tool bridge, instructions, chat endpoint) and the chat page, writing its unit tests, and running test conversations against Gemini. Those runs found three problems that were then fixed: every free model busy at once, repeated searches after an empty result, and a retry that could add a dish twice. |
-| 22 Dec | Claude Code | Drafting the eval runner, the scorer and its unit tests, and the token counts sent with each reply; running the 40-intent eval and analysing the failures; drafting the price-limit fix (`max_total` on `preview_order`, `price-limit.ts`, the search note) and the quantity check, and re-running. The three runs and what each changed are described under Evals. |
-| 22 Dec | Claude Code | Drafting preference memory: the summary of past orders and its unit tests, the `get_preferences` tool and route, the memory section of Genie's instructions, the "Your usual" card on the chat page, and the demo-account seed script; testing it in scripted conversations and in the browser |
-| 23 Dec | Claude Code | Drafting live order tracking: the event timing and its unit tests, the server-sent events route, the order card that listens to it and its fallback, and the stream checks in `check:api`; testing the card in a headless browser and measuring how late updates arrive |
-| 23 Dec | Claude Code | Drafting the time-of-day suggestions: the meal-time table and picking rules with unit tests against the dataset, the `get_suggestions` tool and route, the lines in Genie's instructions and the cards on the chat start screen; testing in scripted conversations and re-running 17 of the sample intents; from that run, limiting the memory rules to customers with past orders and rewording the second confirmation |
-| 23 Dec | Claude Code | Reworking the look of every page: one text font, flat cards, a plain wordmark, the veg and non-veg mark beside dishes, the order tracker as a five-part bar, and phone-width layouts. Its first version used a star logo, gradients and emoji; I rejected that and had the decoration removed. No API, MCP or Genie behaviour changed, apart from `veg_type` being added to each suggestion |
-| 24 Dec | Claude Code | Drafting voice ordering: the hook around the browser's speech recognition and speech synthesis, the function that makes a reply readable aloud and its unit tests, and the Speak button and read-aloud switch on the chat page; testing the wiring with a stand-in microphone |
-| 25 Dec | Claude Code | Drawing the Genie character as an SVG component with its moods and animations (`src/components/genie/character.tsx`, styles in `globals.css`), the mood and quick-reply functions with unit tests, the phone menu, loading and not-found screens; taking before and after screenshots of every page at desktop and phone width and walking a three-turn order through a browser to check the moods. No image generator was used: the character is hand-written SVG shapes |
-| 25 Dec | Claude Code | Drafting the orders page with "Order again" and the live safety-checks page (`src/lib/reorder.ts`, `src/lib/proof.ts`, their routes and pages), with unit tests and 7 more end-to-end checks; walking through both in a headless browser |
-| 25 Dec | Claude Code | Drafting the guest session (route, the hourly ceiling, deleting a guest on logout, the button on the home and login pages) and the bill split for group orders, with unit tests and 10 more end-to-end checks |
-| 25 Dec | Claude Code | Running the full eval of the finished code and listing all 40 conversations for me to read; drafting the voice upgrade (hands-free conversation, sentence-by-sentence reading, voice choice, Hindi listening, Hindi-script yes and no words in the confirmation check) with unit tests; testing it with a stand-in microphone |
-| 25 Dec | Claude Code | Reading Open-Meteo's terms and drafting the weather suggestions (`src/lib/weather.ts`, the weather table and the kept first place in `src/lib/suggestions.ts`, the weather line in Genie's instructions, the start-screen weather line and its Rain, Heat and Cold preview), with unit tests and 7 more end-to-end checks. The first version timed out on every reading; measuring the connection showed why, and the waiting was redesigned. Drafting the Hinglish and Hindi eval set, its language check and the scripted customer's lines; running it twice and listing the conversations for me to read. Drafting the bonus-features section here and on the home page |
-| 24 Dec | Claude Code | Drafting group orders: the two tables and migration, the service functions and their unit tests, the six routes, the two pages, and the end-to-end checks; finding and fixing the Suspense boundary Next.js needs for a page with a changing address |
+I built Twiggy Genie with Claude Code as my coding assistant, which the contest allows. I decided what to build and how far to go past the brief, read the code it drafted, looked at the pages in my own browser and sent back what was wrong, and tested on the live site. The assistant worked from those instructions: it drafted code, tests and docs, ran the checks and looked things up.
+
+### My part
+
+- **Direction.** What to build next and when to go past the brief: the better voice mode, the redesign, the Genie character, the extra bonus features.
+- **Design calls.** The first redesign came back with a star logo, gradients and emoji. I rejected it and asked for the flat, text-first look the site has now.
+- **Reading the code.** I read through the code so that I can explain it; the comments and `ARCHITECTURE.md` are written for that.
+- **Trying it myself.** Looking at the pages in my browser as they changed, and ordering by voice with a real microphone.
+- **Keys and accounts.** I created the Gemini key and entered it, the database URL and the Vercel verification code myself. No key or password went through the assistant.
+
+### Where the assistant helped
+
+| When | Used for |
+| --- | --- |
+| 21 Dec | Going through the brief and the dataset, comparing free hosting, and reading the docs of SDK versions newer than most examples (Next.js 16, MCP SDK 2, AI SDK 7). First drafts of the schema, the rule functions, auth, the commerce API, the MCP server and Genie, with unit tests and the two end-to-end check scripts |
+| 22 Dec | Drafting the eval runner and scorer, running the 40-intent eval, analysing the failures and drafting the fixes described under [Evals](#evals). Drafting preference memory |
+| 23 Dec | Drafting live order tracking and the time-of-day suggestions. Restyling the pages to the flat look I asked for |
+| 24 Dec | Drafting voice ordering and group orders, and finding the Suspense boundary Next.js needed for a page with a changing address |
+| 25 Dec | Drafting the orders page, the safety-checks page, guest sessions, the bill split, the Genie character, the hands-free voice mode, the weather suggestions and the Hinglish eval set. Running the full eval and listing the conversations |
+| 26 Dec | A pass over buttons and motion against Emil Kowalski's open-source design-engineering guidelines: press feedback, one easing curve, the phone menu's entrance. Editing this section |
+
+On every day it also ran the unit tests, the build and the live checks after a change, and drafted this README and `ARCHITECTURE.md`.
