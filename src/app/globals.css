@@ -4,7 +4,7 @@
   --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono);
 
-  --animate-rise: rise 0.2s ease-out both;
+  --animate-rise: rise 0.2s cubic-bezier(0.23, 1, 0.32, 1) both;
   --animate-dot: dot 1.2s ease-in-out infinite;
 }
 
@@ -38,7 +38,14 @@ body {
   font-family: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
 }
 
-/* People who ask their device for less motion get none. */
+/* One curve for anything that answers a press or enters the page: it starts
+   fast, so the page feels like it heard you. The built-in ease-out is weaker. */
+:root {
+  --ease-snappy: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+/* People who ask their device for less motion get none: colours still change,
+   nothing moves or shrinks. */
 @media (prefers-reduced-motion: reduce) {
   *,
   ::before,
@@ -46,6 +53,37 @@ body {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+  .btn:active,
+  .chip:active,
+  .press:active {
+    transform: none !important;
+  }
+}
+
+/* Press feedback for a pill or link that is not a .btn: it gives a little
+   under the finger. Outside the layers so it wins over a transition utility. */
+.press {
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease,
+    transform 160ms var(--ease-snappy);
+  -webkit-tap-highlight-color: transparent;
+}
+.press:active {
+  transform: scale(0.97);
+}
+
+/* The phone menu drops in from under the bar it belongs to. Closing is instant. */
+.phone-menu {
+  transition:
+    opacity 160ms var(--ease-snappy),
+    transform 160ms var(--ease-snappy);
+
+  @starting-style {
+    opacity: 0;
+    transform: translateY(-4px);
   }
 }
 
@@ -64,7 +102,17 @@ body {
   }
 
   .btn {
-    @apply inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold whitespace-nowrap transition-colors select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-900 disabled:cursor-default disabled:opacity-50;
+    @apply inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold whitespace-nowrap select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-900 disabled:cursor-default disabled:opacity-50;
+    transition:
+      background-color 150ms ease,
+      border-color 150ms ease,
+      color 150ms ease,
+      transform 160ms var(--ease-snappy);
+    -webkit-tap-highlight-color: transparent;
+  }
+  /* A pressed button gives a little, so a press is felt before anything loads. */
+  .btn:active:not(:disabled) {
+    transform: scale(0.97);
   }
   .btn-primary {
     @apply bg-orange-600 text-white hover:bg-orange-700;
@@ -80,7 +128,16 @@ body {
   }
 
   .chip {
-    @apply cursor-pointer rounded-full border border-stone-300 bg-white px-3 py-1.5 text-sm text-stone-700 transition-colors select-none hover:border-stone-900 hover:text-stone-900 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-stone-900;
+    @apply cursor-pointer rounded-full border border-stone-300 bg-white px-3 py-1.5 text-sm text-stone-700 select-none hover:border-stone-900 hover:text-stone-900 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-stone-900;
+    transition:
+      background-color 150ms ease,
+      border-color 150ms ease,
+      color 150ms ease,
+      transform 160ms var(--ease-snappy);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .chip:active {
+    transform: scale(0.97);
   }
   /* A chosen allergen: red, because it is something to keep away from. */
   .chip-on {

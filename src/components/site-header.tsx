@@ -81,7 +81,7 @@ export function SiteHeader() {
               )}
               <Link
                 href="/profile"
-                className="hidden items-center gap-2 rounded-full border border-stone-300 bg-white p-1 pr-3.5 font-medium text-stone-900 transition-colors hover:border-stone-900 sm:flex"
+                className="press hidden items-center gap-2 rounded-full border border-stone-300 bg-white p-1 pr-3.5 font-medium text-stone-900 hover:border-stone-900 sm:flex"
                 title="Your profile"
               >
                 <span className="grid h-8 w-8 place-items-center rounded-full bg-stone-900 text-xs font-semibold text-white">
@@ -113,7 +113,7 @@ export function SiteHeader() {
       </div>
 
       {name && menuOpen && (
-        <nav id="phone-menu" className="border-t border-stone-200 bg-white sm:hidden" aria-label="All pages">
+        <nav id="phone-menu" className="phone-menu border-t border-stone-200 bg-white sm:hidden" aria-label="All pages">
           <ul className="mx-auto flex w-full max-w-6xl flex-col px-4 py-2">
             {PAGES.map((page) => {
               const here = pathname === page.href || (page.href === "/group" && pathname.startsWith("/group"));

@@ -42,7 +42,10 @@ const TRY_WEATHER: { kind: WeatherKind; label: string }[] = [
   { kind: "cold", label: "Cold" },
 ];
 
-const ROW = "flex w-full cursor-pointer items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-stone-50";
+const ROW = "flex w-full cursor-pointer items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-stone-50 active:bg-stone-100";
+
+// The ideas arrive one after another, a few hundredths of a second apart.
+const IDEA_DELAYS_MS = [0, 50, 90];
 
 type Props = {
   user: Profile;
@@ -110,8 +113,8 @@ export function StartScreen({ user, memory, ideas, mood, onSend, onWeather }: Pr
             </span>
           </h2>
           <ul className="mt-2 divide-y divide-stone-200 overflow-hidden rounded-xl border border-stone-200">
-            {ideas.suggestions.map((dish) => (
-              <li key={dish.dish_id}>
+            {ideas.suggestions.map((dish, index) => (
+              <li key={dish.dish_id} className="animate-rise" style={{ animationDelay: `${IDEA_DELAYS_MS[index] ?? 120}ms` }}>
                 <button type="button" className={ROW} onClick={() => onSend(`I'd like ${dish.name} from ${dish.restaurant_name}`)}>
                   <DietMark kind={dish.veg_type} />
                   <span className="min-w-0 flex-1">
@@ -134,7 +137,7 @@ export function StartScreen({ user, memory, ideas, mood, onSend, onWeather }: Pr
                 key={kind}
                 type="button"
                 aria-pressed={trying === kind}
-                className={`cursor-pointer rounded-full border px-2.5 py-1 text-xs transition-colors ${trying === kind ? "border-stone-900 bg-stone-900 text-white" : "border-stone-300 bg-white text-stone-700 hover:border-stone-900 hover:text-stone-900"}`}
+                className={`press cursor-pointer rounded-full border px-2.5 py-1 text-xs ${trying === kind ? "border-stone-900 bg-stone-900 text-white" : "border-stone-300 bg-white text-stone-700 hover:border-stone-900 hover:text-stone-900"}`}
                 onClick={() => onWeather(trying === kind ? null : kind)}
               >
                 {label}
